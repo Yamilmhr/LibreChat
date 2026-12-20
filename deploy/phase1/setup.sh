@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
 # Phase 1 setup helper. Run from deploy/phase1 on the server.
 #   ./setup.sh          create .env from .env.example with fresh random secrets
-#   ./setup.sh --check  list values still marked CHANGE_ME in .env and librechat.yaml
+#   ./setup.sh --check  list values still marked CHANGE_ME in .env and the selected config
 set -euo pipefail
 cd "$(dirname "$0")"
 
 check() {
   local found=0
-  for file in .env librechat.yaml; do
+  local config
+  config=$(grep -E '^LIBRECHAT_CONFIG=' .env 2>/dev/null | cut -d= -f2)
+  config=${config:-librechat.yaml}
+  if [ "$config" = "librechat.yaml" ] && ! grep -qE '^OPENROUTER_KEY=.+' .env 2>/dev/null; then
+    echo ".env: OPENROUTER_KEY is empty, and the OpenRouter config is selected"
+    found=1
+  fi
+  for file in .env "$config"; do
     [ -f "$file" ] || continue
     local hits
     hits=$(grep -n 'CHANGE_ME' "$file" | grep -v '^[0-9]*:[[:space:]]*#' || true)

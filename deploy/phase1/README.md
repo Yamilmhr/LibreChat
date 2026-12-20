@@ -2,13 +2,20 @@
 
 یک سرور بدون GPU، با دامنه `iransolarpv.ir` و HTTPS خودکار.
 
+دو حالت دارد که در `.env` انتخاب می‌شود:
+
+| حالت | فایل تنظیمات | مدل | هزینه | کجا |
+|---|---|---|---|---|
+| **آزمایشی (پیش‌فرض)** | `librechat.local.yaml` | مدل کوچک Qwen روی همین سرور با Ollama | رایگان | سرور ایران |
+| **اصلی** | `librechat.yaml` | Claude، Gemini و GPT از طریق OpenRouter | به‌ازای مصرف | سرور خارج از ایران (اروپا) |
+
 ```
 کاربر ──▶ Caddy (HTTPS) ──▶ LibreChat ──┬─ MongoDB      (گفتگوها و کاربران)
                                         ├─ Meilisearch  (جستجو در گفتگوها)
                                         └─ rag_api + pgvector (چت با فایل)
                                               │
                                               ▼
-                               OpenRouter (Claude، Gemini، GPT و بقیه)
+          حالت آزمایشی: Ollama روی همین سرور  |  حالت اصلی: OpenRouter
 ```
 
 ## پیش‌نیازها
@@ -16,7 +23,7 @@
 - سرور لینوکس با حداقل ۴ هسته و ۸ گیگابایت رم، با Docker و Docker Compose
 - رکورد A دامنه `iransolarpv.ir` روی `185.8.175.222`
 - پورت‌های ۸۰ و ۴۴۳ از اینترنت باز باشند (Let's Encrypt برای صدور گواهی به هر دو نیاز دارد)
-- کلید API از OpenRouter با اعتبار شارژشده، و یک کلید جدا برای Embedding (مثلاً OpenAI)
+- حالت آزمایشی به هیچ کلید یا سرویس خارجی نیاز ندارد. حالت اصلی کلید OpenRouter و یک کلید Embedding (مثلاً OpenAI) می‌خواهد.
 
 ## مراحل
 
@@ -38,8 +45,8 @@ cd LibreChat/deploy/phase1
 
 ۳. مقدارهای `CHANGE_ME` را جایگزین کنید:
 
-- در `.env`: نام برند (`APP_TITLE`)، کلید OpenRouter (`OPENROUTER_KEY`) و کلید Embedding
-- در `librechat.yaml` مدل‌ها از قبل پر شده‌اند (Claude Haiku، Sonnet و Opus 5.5، Gemini 4 Hydrogen و GPT-6.1 Terra). برای عوض‌کردن، شناسه را از openrouter.ai/models بردارید. قیمت هر مدل را LibreChat خودش از OpenRouter می‌گیرد و کسر اعتبار کاربران از روی همان حساب می‌شود.
+- در `.env`: نام برند (`APP_TITLE`). در حالت آزمایشی چیز دیگری لازم نیست.
+- فقط برای حالت اصلی: در `.env` بخش «Mode» را به OpenRouter برگردانید، `OPENROUTER_KEY` و بخش RAG را پر کنید. در `librechat.yaml` مدل‌ها از قبل پر شده‌اند (Claude Haiku، Sonnet و Opus 5.5، Gemini 4 Hydrogen و GPT-6.1 Terra). برای عوض‌کردن، شناسه را از openrouter.ai/models بردارید. قیمت هر مدل را LibreChat خودش از OpenRouter می‌گیرد و کسر اعتبار کاربران از روی همان حساب می‌شود.
 
 پیشنهاد: در داشبورد OpenRouter برای همین کلید سقف اعتبار بگذارید تا یک خطا یا حلقه بی‌پایان نتواند کل اعتبار را مصرف کند.
 
@@ -55,13 +62,25 @@ cd LibreChat/deploy/phase1
 docker compose up -d
 ```
 
-۵. لاگ‌ها را ببینید تا گواهی HTTPS صادر شود و LibreChat بالا بیاید:
+۵. فقط در حالت آزمایشی: مدل چت و مدل Embedding را یک بار دانلود کنید (حدود ۱٫۳ گیگابایت):
+
+```bash
+docker compose exec ollama ollama pull qwen2.5:1.5b
+```
+
+```bash
+docker compose exec ollama ollama pull nomic-embed-text
+```
+
+اگر رم آزاد دارید (حدود ۲٫۵ گیگابایت بیشتر)، `qwen2.5:3b` پاسخ‌های بهتری می‌دهد. در آن صورت نام مدل را در `librechat.local.yaml` هم عوض کنید.
+
+۶. لاگ‌ها را ببینید تا گواهی HTTPS صادر شود و LibreChat بالا بیاید:
 
 ```bash
 docker compose logs -f caddy api
 ```
 
-۶. حساب کاربران بتا را بسازید. ثبت‌نام عمومی بسته است:
+۷. حساب کاربران بتا را بسازید. ثبت‌نام عمومی بسته است:
 
 ```bash
 docker compose exec api npm run create-user -- user@example.com "Full Name" username
@@ -69,7 +88,7 @@ docker compose exec api npm run create-user -- user@example.com "Full Name" user
 
 بدون آرگومان هم اجرا می‌شود و اطلاعات را مرحله‌به‌مرحله می‌پرسد.
 
-۷. اعتبار یک کاربر را افزایش دهید. هر ۱٬۰۰۰٬۰۰۰ اعتبار معادل یک دلار هزینه مدل است:
+۸. اعتبار یک کاربر را افزایش دهید. هر ۱٬۰۰۰٬۰۰۰ اعتبار معادل یک دلار هزینه مدل است. در حالت آزمایشی پیام‌ها هزینه‌ای ندارند و اعتبار کم نمی‌شود:
 
 ```bash
 docker compose exec api npm run add-balance -- user@example.com 1000000
@@ -79,6 +98,8 @@ docker compose exec api npm run add-balance -- user@example.com 1000000
 
 - **زبان فارسی:** رابط کاربری زبان مرورگر را دنبال می‌کند. کاربر می‌تواند از تنظیمات، فارسی را انتخاب کند.
 - **اگر گواهی صادر نشد:** در `.env` بخش «Fallback» را فعال کنید تا موقتاً روی `http://185.8.175.222` کار کند. این حالت فقط برای آزمایش خودتان است، چون رمزها رمزنگاری‌نشده ارسال می‌شوند.
+- **کیفیت مدل آزمایشی:** این مدل کوچک برای آزمودن خود پلتفرم است (ورود، چت، آپلود فایل، جستجو، پروژه‌ها). پاسخ‌هایش، به‌خصوص به فارسی، ساده و گاهی نادرست است. پیش از دعوت کاربران این را به آن‌ها بگویید.
+- **اگر دانلود مدل‌های Ollama خطا داد:** ممکن است مخزن Ollama از سرور شما در دسترس نباشد. در آن صورت فایل مدل باید از منبع دیگری روی سرور منتقل شود.
 - **اگر دریافت image ها خطا داد:** در مستندات میزبان سرورتان دنبال mirror برای Docker بگردید، یا LibreChat را از سورس همین ریپو بسازید (بخش `build` در `docker-compose.yml`).
 - **پشتیبان‌گیری:** پوشه `data/` و volume های `pgdata` و `librechat-data` داده‌های کاربران را نگه می‌دارند.
 - **به‌روزرسانی:**

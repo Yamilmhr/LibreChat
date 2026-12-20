@@ -1,7 +1,8 @@
 # Phase 1 deployment: one server, no GPU.
 # Caddy (TLS) -> LibreChat API (serves the web app) -> MongoDB, Meilisearch, RAG API + pgvector.
 # Run from this directory: `docker compose up -d`. Secrets and provider keys live in `.env`
-# (create it with ./setup.sh), app behavior lives in `librechat.yaml`.
+# (create it with ./setup.sh). App behavior lives in the file LIBRECHAT_CONFIG names:
+# librechat.local.yaml (free local model via Ollama, profile `local`) or librechat.yaml (OpenRouter).
 
 services:
   caddy:
@@ -54,7 +55,7 @@ services:
       - LIBRECHAT_TEMP_CREDENTIALS_PATH=/app/data/.env.temp
     volumes:
       - type: bind
-        source: ./librechat.yaml
+        source: ./${LIBRECHAT_CONFIG:-librechat.yaml}
         target: /app/librechat.yaml
         read_only: true
       - ./data/images:/app/client/public/images
@@ -110,7 +111,23 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - RAG_PORT=8000
 
+  ollama:
+    # Only with COMPOSE_PROFILES=local: a free model on this server's CPU, no external provider.
+    image: docker.io/ollama/ollama:latest
+    container_name: phase1-ollama
+    restart: always
+    profiles: ['local']
+    expose:
+      - '11434'
+    environment:
+      # Keep the chat and embedding models loaded together.
+      - OLLAMA_MAX_LOADED_MODELS=2
+      - OLLAMA_KEEP_ALIVE=30m
+    volumes:
+      - ollama-data:/root/.ollama
+
 volumes:
+  ollama-data:
   caddy-data:
   caddy-config:
   librechat-data:

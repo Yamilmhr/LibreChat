@@ -1,0 +1,77 @@
+# Test configuration: a small open model served by Ollama on this server.
+# Free and self-contained: no external model provider, no API key, no cost per message.
+# Select it in .env with LIBRECHAT_CONFIG=librechat.local.yaml and COMPOSE_PROFILES=local.
+# Answers are slower and weaker than hosted models; this mode tests the platform itself
+# (login, chat, files, search, projects), not model quality.
+version: 1.3.19
+cache: true
+
+interface:
+  customWelcome: 'نسخه آزمایشی دستیار هوش مصنوعی. پاسخ‌ها از یک مدل کوچک آزمایشی می‌آیند.'
+  fileSearch: true
+  fileCitations: true
+  modelSelect: true
+  presets: true
+  bookmarks: true
+  multiConvo: true
+
+registration:
+  socialLogins: []
+
+# The wallet stays on so the beta exercises it; the local model below costs nothing.
+balance:
+  enabled: true
+  startBalance: 2000000
+  autoRefillEnabled: false
+  display: 'credits'
+
+endpoints:
+  custom:
+    # Pull the model once after start-up:
+    #   docker compose exec ollama ollama pull qwen2.5:1.5b
+    # With RAM to spare (about 2.5 GB more), qwen2.5:3b answers noticeably better.
+    - name: 'Ollama'
+      apiKey: 'ollama'
+      baseURL: 'http://ollama:11434/v1'
+      models:
+        default: ['qwen2.5:1.5b']
+        fetch: true
+      titleConvo: true
+      titleModel: 'qwen2.5:1.5b'
+      modelDisplayLabel: 'مدل آزمایشی'
+      freeOfCharge: true
+
+modelSpecs:
+  enforce: true
+  prioritize: true
+  list:
+    - name: 'fast'
+      label: 'سریع'
+      description: 'چت روزمره، خلاصه‌سازی و ترجمه (مدل آزمایشی)'
+      softDefault: true
+      preset:
+        endpoint: 'Ollama'
+        model: 'qwen2.5:1.5b'
+
+    - name: 'coder'
+      label: 'کدنویس'
+      description: 'نوشتن و توضیح کد (مدل آزمایشی)'
+      preset:
+        endpoint: 'Ollama'
+        model: 'qwen2.5:1.5b'
+        temperature: 0.2
+        promptPrefix: |
+          You are a software engineer. Answer in the user's language (Persian by default)
+          but keep code, identifiers and commands in English. Prefer short, runnable code.
+
+    - name: 'research'
+      label: 'دستیار پژوهش'
+      description: 'نگارش علمی و تحلیل فایل‌های آپلودشده (مدل آزمایشی)'
+      preset:
+        endpoint: 'Ollama'
+        model: 'qwen2.5:1.5b'
+        temperature: 0.3
+        promptPrefix: |
+          You are an academic research assistant. Answer in the user's language (Persian by
+          default). Never invent papers, authors, DOIs or quotations. Cite only uploaded files,
+          naming the file and page or section; if you have no source, say so plainly.
