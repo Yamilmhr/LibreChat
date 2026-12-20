@@ -1,5 +1,8 @@
 # Phase 1 deployment: one server, no GPU.
-# Caddy (TLS) -> LibreChat API (serves the web app) -> MongoDB, Meilisearch, RAG API + pgvector.
+# Ingress (the host's nginx, or the bundled Caddy) -> LibreChat API (serves the web app)
+# -> MongoDB, Meilisearch, RAG API + pgvector.
+# By default the API listens on 127.0.0.1:${API_PORT} for a reverse proxy already on the host
+# (see nginx/librechat.conf). Add `caddy` to COMPOSE_PROFILES only when nothing else uses 80/443.
 # Run from this directory: `docker compose up -d`. Secrets and provider keys live in `.env`
 # (create it with ./setup.sh). App behavior lives in the file LIBRECHAT_CONFIG names:
 # librechat.local.yaml (free local model via Ollama, profile `local`) or librechat.yaml (OpenRouter).
@@ -9,6 +12,7 @@ services:
     image: docker.io/library/caddy:2-alpine
     container_name: phase1-caddy
     restart: always
+    profiles: ['caddy']
     ports:
       - 80:80
       - 443:443
@@ -18,8 +22,6 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-    depends_on:
-      - api
 
   api:
     # Upstream image built from the `dev` branch this fork tracks. To run this fork's own code
@@ -34,8 +36,9 @@ services:
     restart: always
     # Shutdown drains provider streams for up to 60 s; keep this above that budget.
     stop_grace_period: 75s
-    expose:
-      - '3080'
+    ports:
+      # Loopback only: reachable from the host's reverse proxy, never from the internet.
+      - 127.0.0.1:${API_PORT:-3080}:3080
     depends_on:
       - mongodb
       - meilisearch
@@ -46,7 +49,7 @@ services:
       - HOST=0.0.0.0
       - PORT=3080
       - NODE_ENV=production
-      # Caddy is the only ingress, so trust exactly one proxy hop.
+      # One reverse proxy (host nginx or Caddy) sits in front: trust exactly one hop.
       - TRUST_PROXY=1
       - MONGO_URI=mongodb://mongodb:27017/LibreChat
       - MEILI_HOST=http://meilisearch:7700
