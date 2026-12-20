@@ -1,0 +1,117 @@
+# Phase 1 deployment: one server, no GPU.
+# Caddy (TLS) -> LibreChat API (serves the web app) -> MongoDB, Meilisearch, RAG API + pgvector.
+# Run from this directory: `docker compose up -d`. Secrets and provider keys live in `.env`
+# (create it with ./setup.sh), app behavior lives in `librechat.yaml`.
+
+services:
+  caddy:
+    image: docker.io/library/caddy:2-alpine
+    container_name: phase1-caddy
+    restart: always
+    ports:
+      - 80:80
+      - 443:443
+    environment:
+      - SITE_ADDRESS=${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+
+  api:
+    # Upstream image built from the `dev` branch this fork tracks. To run this fork's own code
+    # (needed once you add custom modules such as payments), comment `image` and uncomment `build`.
+    # Building the web app needs several GB of RAM.
+    image: ${LIBRECHAT_IMAGE:-registry.librechat.ai/librechat-ai/librechat-dev-api:latest}
+    # build:
+    #   context: ../..
+    #   dockerfile: Dockerfile.multi
+    #   target: api-build
+    container_name: phase1-api
+    restart: always
+    # Shutdown drains provider streams for up to 60 s; keep this above that budget.
+    stop_grace_period: 75s
+    expose:
+      - '3080'
+    depends_on:
+      - mongodb
+      - meilisearch
+      - rag_api
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3080
+      - NODE_ENV=production
+      # Caddy is the only ingress, so trust exactly one proxy hop.
+      - TRUST_PROXY=1
+      - MONGO_URI=mongodb://mongodb:27017/LibreChat
+      - MEILI_HOST=http://meilisearch:7700
+      - RAG_PORT=8000
+      - RAG_API_URL=http://rag_api:8000
+      - LIBRECHAT_TEMP_CREDENTIALS_PATH=/app/data/.env.temp
+    volumes:
+      - type: bind
+        source: ./librechat.yaml
+        target: /app/librechat.yaml
+        read_only: true
+      - ./data/images:/app/client/public/images
+      - ./data/uploads:/app/uploads
+      - ./data/logs:/app/api/logs
+      - librechat-data:/app/data
+
+  mongodb:
+    image: docker.io/library/mongo:8.0.20
+    container_name: phase1-mongodb
+    restart: always
+    # No published port: reachable only on the internal Compose network.
+    command: mongod --noauth
+    volumes:
+      - ./data/mongodb:/data/db
+
+  meilisearch:
+    image: docker.io/getmeili/meilisearch:v1.35.1
+    container_name: phase1-meilisearch
+    restart: always
+    environment:
+      - MEILI_MASTER_KEY=${MEILI_MASTER_KEY}
+      - MEILI_NO_ANALYTICS=true
+      - MEILI_ENV=production
+    volumes:
+      - ./data/meilisearch:/meili_data
+
+  vectordb:
+    image: docker.io/pgvector/pgvector:0.8.0-pg15-trixie
+    container_name: phase1-vectordb
+    restart: always
+    environment:
+      - POSTGRES_DB=rag
+      - POSTGRES_USER=rag
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  rag_api:
+    # "lite" image: embeddings come from an API (RAG_OPENAI_* in .env), no local model.
+    image: ${RAG_IMAGE:-registry.librechat.ai/librechat-ai/librechat-rag-api-dev-lite:latest}
+    container_name: phase1-rag-api
+    restart: always
+    depends_on:
+      - vectordb
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=vectordb
+      - DB_PORT=5432
+      - POSTGRES_DB=rag
+      - POSTGRES_USER=rag
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - RAG_PORT=8000
+
+volumes:
+  caddy-data:
+  caddy-config:
+  librechat-data:
+  pgdata:

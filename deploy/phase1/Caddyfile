@@ -1,0 +1,15 @@
+# SITE_ADDRESS comes from .env:
+#   ":80"            -> plain HTTP on the server IP (your own testing only)
+#   "chat.example.ir" -> automatic HTTPS from Let's Encrypt (DNS must point here, ports 80/443 open)
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	request_body {
+		max_size 25MB
+	}
+
+	reverse_proxy api:3080 {
+		# Same as the upstream Nginx ingress: do not forward a client-supplied host.
+		header_up -X-Forwarded-Host
+	}
+}

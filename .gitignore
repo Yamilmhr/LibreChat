@@ -194,6 +194,7 @@ codedb.snapshot
 scripts/activity-labels/results/
 
 !e2e/lighthouse/librechat.yaml
+!deploy/phase1/librechat.yaml
 /.lighthouse/
 /e2e/lighthouse/.test-results/
 /e2e/rum/.test-results/

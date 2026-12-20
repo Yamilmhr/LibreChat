@@ -1,0 +1,103 @@
+# Phase 1 app configuration. Reference for every key: librechat.example.yaml at the repo root.
+# Values written CHANGE_ME_* must be replaced before launch; ./setup.sh --check lists them.
+version: 1.3.19
+cache: true
+
+interface:
+  customWelcome: 'به دستیار هوش مصنوعی پژوهش و کدنویسی خوش آمدید.'
+  fileSearch: true
+  fileCitations: true
+  modelSelect: true
+  presets: true
+  bookmarks: true
+  multiConvo: true
+  # Set your own pages before public launch:
+  # privacyPolicy:
+  #   externalUrl: 'https://CHANGE_ME/privacy'
+  #   openNewTab: true
+  # termsOfService:
+  #   externalUrl: 'https://CHANGE_ME/terms'
+  #   openNewTab: true
+  #   modalAcceptance: true
+
+registration:
+  socialLogins: []
+
+# Per-user credit wallet. 1,000,000 credits = 1 USD of provider cost (tokenConfig below).
+# Top up a user by hand during the beta: docker compose exec api npm run add-balance
+balance:
+  enabled: true
+  startBalance: 2000000
+  autoRefillEnabled: false
+  display: 'credits'
+
+endpoints:
+  custom:
+    # Main OpenAI-compatible provider. Replace the three model IDs with real ones, everywhere
+    # they appear in this file (models, titleModel, tokenConfig, modelSpecs).
+    - name: 'main'
+      apiKey: '${PROVIDER_API_KEY}'
+      baseURL: '${PROVIDER_BASE_URL}'
+      models:
+        default:
+          - 'CHANGE_ME_FAST_MODEL'
+          - 'CHANGE_ME_CODER_MODEL'
+          - 'CHANGE_ME_RESEARCH_MODEL'
+        fetch: false
+      titleConvo: true
+      titleModel: 'CHANGE_ME_FAST_MODEL'
+      modelDisplayLabel: 'مدل‌ها'
+      # USD per million tokens and context window. These drive balance deductions:
+      # copy the provider's real prices, or users are charged the wrong amount.
+      tokenConfig:
+        CHANGE_ME_FAST_MODEL: { prompt: 1, completion: 1, context: 128000 }
+        CHANGE_ME_CODER_MODEL: { prompt: 1, completion: 1, context: 128000 }
+        CHANGE_ME_RESEARCH_MODEL: { prompt: 1, completion: 1, context: 128000 }
+
+    # Backup provider: uncomment and point the same aliases at it if the main one fails.
+    # - name: 'backup'
+    #   apiKey: '${BACKUP_API_KEY}'
+    #   baseURL: '${BACKUP_BASE_URL}'
+    #   models:
+    #     default: ['CHANGE_ME_BACKUP_MODEL']
+    #     fetch: false
+    #   modelDisplayLabel: 'پشتیبان'
+
+# Aliases users pick from. Swap the model behind an alias without users noticing.
+modelSpecs:
+  prioritize: true
+  list:
+    - name: 'fast'
+      label: 'سریع'
+      description: 'چت روزمره، خلاصه‌سازی و ترجمه'
+      softDefault: true
+      preset:
+        endpoint: 'main'
+        model: 'CHANGE_ME_FAST_MODEL'
+
+    - name: 'coder'
+      label: 'کدنویس'
+      description: 'نوشتن، توضیح و اشکال‌زدایی کد'
+      preset:
+        endpoint: 'main'
+        model: 'CHANGE_ME_CODER_MODEL'
+        temperature: 0.2
+        promptPrefix: |
+          You are a senior software engineer. Answer in the user's language (Persian by default)
+          but keep code, identifiers and commands in English. Prefer complete, runnable code,
+          state assumptions, and point out risks or edge cases briefly.
+
+    - name: 'research'
+      label: 'دستیار پژوهش'
+      description: 'نگارش علمی، مرور منابع و تحلیل مقاله'
+      preset:
+        endpoint: 'main'
+        model: 'CHANGE_ME_RESEARCH_MODEL'
+        temperature: 0.3
+        promptPrefix: |
+          You are an academic research assistant for university faculty and students.
+          Answer in the user's language (Persian by default) and use precise academic style.
+          Never invent papers, authors, DOIs, page numbers or quotations. Cite only sources
+          that come from uploaded files or from a search tool result in this conversation;
+          if you have no verifiable source, say so plainly instead of guessing.
+          When citing uploaded files, name the file and the page or section.
