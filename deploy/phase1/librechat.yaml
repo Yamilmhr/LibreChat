@@ -1,5 +1,6 @@
 # Phase 1 app configuration. Reference for every key: librechat.example.yaml at the repo root.
 # Values written CHANGE_ME_* must be replaced before launch; ./setup.sh --check lists them.
+# Model IDs appear in two places: endpoints.custom (models, titleModel) and modelSpecs.
 version: 1.3.19
 cache: true
 
@@ -33,38 +34,29 @@ balance:
 
 endpoints:
   custom:
-    # Main OpenAI-compatible provider. Replace the three model IDs with real ones, everywhere
-    # they appear in this file (models, titleModel, tokenConfig, modelSpecs).
-    - name: 'main'
-      apiKey: '${PROVIDER_API_KEY}'
-      baseURL: '${PROVIDER_BASE_URL}'
+    # OpenRouter: one key for Claude, Gemini, GPT and the rest. Pay-as-you-go credits.
+    # `fetch: true` also pulls each model's price from OpenRouter, which the balance uses,
+    # so no manual tokenConfig is needed. Model IDs are OpenRouter slugs (openrouter.ai/models).
+    - name: 'OpenRouter'
+      apiKey: '${OPENROUTER_KEY}'
+      baseURL: 'https://openrouter.ai/api/v1'
       models:
         default:
           - 'CHANGE_ME_FAST_MODEL'
           - 'CHANGE_ME_CODER_MODEL'
           - 'CHANGE_ME_RESEARCH_MODEL'
-        fetch: false
+        fetch: true
       titleConvo: true
       titleModel: 'CHANGE_ME_FAST_MODEL'
-      modelDisplayLabel: 'مدل‌ها'
-      # USD per million tokens and context window. These drive balance deductions:
-      # copy the provider's real prices, or users are charged the wrong amount.
-      tokenConfig:
-        CHANGE_ME_FAST_MODEL: { prompt: 1, completion: 1, context: 128000 }
-        CHANGE_ME_CODER_MODEL: { prompt: 1, completion: 1, context: 128000 }
-        CHANGE_ME_RESEARCH_MODEL: { prompt: 1, completion: 1, context: 128000 }
-
-    # Backup provider: uncomment and point the same aliases at it if the main one fails.
-    # - name: 'backup'
-    #   apiKey: '${BACKUP_API_KEY}'
-    #   baseURL: '${BACKUP_BASE_URL}'
-    #   models:
-    #     default: ['CHANGE_ME_BACKUP_MODEL']
-    #     fetch: false
-    #   modelDisplayLabel: 'پشتیبان'
+      # OpenRouter models use different stop tokens; drop the parameter.
+      dropParams: ['stop']
+      modelDisplayLabel: 'OpenRouter'
 
 # Aliases users pick from. Swap the model behind an alias without users noticing.
+# `enforce: true` limits users to this curated list instead of every OpenRouter model,
+# which keeps quality predictable and stops anyone from burning credits on the priciest ones.
 modelSpecs:
+  enforce: true
   prioritize: true
   list:
     - name: 'fast'
@@ -72,14 +64,14 @@ modelSpecs:
       description: 'چت روزمره، خلاصه‌سازی و ترجمه'
       softDefault: true
       preset:
-        endpoint: 'main'
+        endpoint: 'OpenRouter'
         model: 'CHANGE_ME_FAST_MODEL'
 
     - name: 'coder'
       label: 'کدنویس'
       description: 'نوشتن، توضیح و اشکال‌زدایی کد'
       preset:
-        endpoint: 'main'
+        endpoint: 'OpenRouter'
         model: 'CHANGE_ME_CODER_MODEL'
         temperature: 0.2
         promptPrefix: |
@@ -91,7 +83,7 @@ modelSpecs:
       label: 'دستیار پژوهش'
       description: 'نگارش علمی، مرور منابع و تحلیل مقاله'
       preset:
-        endpoint: 'main'
+        endpoint: 'OpenRouter'
         model: 'CHANGE_ME_RESEARCH_MODEL'
         temperature: 0.3
         promptPrefix: |
