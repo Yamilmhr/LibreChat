@@ -42,17 +42,22 @@ endpoints:
       baseURL: 'https://openrouter.ai/api/v1'
       models:
         default:
-          - 'CHANGE_ME_FAST_MODEL'
-          - 'CHANGE_ME_CODER_MODEL'
-          - 'CHANGE_ME_RESEARCH_MODEL'
+          - 'anthropic/claude-haiku-5.5'
+          - 'anthropic/claude-sonnet-5.5'
+          - 'anthropic/claude-opus-5.5'
+          - 'google/gemini-4-hydrogen'
+          - 'openai/gpt-6.1-terra'
         fetch: true
       titleConvo: true
-      titleModel: 'CHANGE_ME_FAST_MODEL'
+      titleModel: 'anthropic/claude-haiku-5.5'
       # OpenRouter models use different stop tokens; drop the parameter.
       dropParams: ['stop']
       modelDisplayLabel: 'OpenRouter'
 
 # Aliases users pick from. Swap the model behind an alias without users noticing.
+# OpenRouter prices per million tokens (input / output) when this was written:
+#   claude-haiku-5.5 $0.10 / $0.50, claude-sonnet-5.5 $2 / $10, claude-opus-5.5 $4 / $20,
+#   gemini-4-hydrogen $1.50 / $7.50, gpt-6.1-terra $1 / $5. The balance uses live prices.
 # `enforce: true` limits users to this curated list instead of every OpenRouter model,
 # which keeps quality predictable and stops anyone from burning credits on the priciest ones.
 modelSpecs:
@@ -65,14 +70,14 @@ modelSpecs:
       softDefault: true
       preset:
         endpoint: 'OpenRouter'
-        model: 'CHANGE_ME_FAST_MODEL'
+        model: 'anthropic/claude-haiku-5.5'
 
     - name: 'coder'
       label: 'کدنویس'
       description: 'نوشتن، توضیح و اشکال‌زدایی کد'
       preset:
         endpoint: 'OpenRouter'
-        model: 'CHANGE_ME_CODER_MODEL'
+        model: 'anthropic/claude-sonnet-5.5'
         temperature: 0.2
         promptPrefix: |
           You are a senior software engineer. Answer in the user's language (Persian by default)
@@ -84,7 +89,7 @@ modelSpecs:
       description: 'نگارش علمی، مرور منابع و تحلیل مقاله'
       preset:
         endpoint: 'OpenRouter'
-        model: 'CHANGE_ME_RESEARCH_MODEL'
+        model: 'anthropic/claude-opus-5.5'
         temperature: 0.3
         promptPrefix: |
           You are an academic research assistant for university faculty and students.
@@ -93,3 +98,17 @@ modelSpecs:
           that come from uploaded files or from a search tool result in this conversation;
           if you have no verifiable source, say so plainly instead of guessing.
           When citing uploaded files, name the file and the page or section.
+
+    - name: 'gemini'
+      label: 'Gemini'
+      description: 'مدل Google؛ مناسب اسناد طولانی'
+      preset:
+        endpoint: 'OpenRouter'
+        model: 'google/gemini-4-hydrogen'
+
+    - name: 'gpt'
+      label: 'GPT'
+      description: 'مدل OpenAI'
+      preset:
+        endpoint: 'OpenRouter'
+        model: 'openai/gpt-6.1-terra'

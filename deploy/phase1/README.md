@@ -39,7 +39,7 @@ cd LibreChat/deploy/phase1
 ۳. مقدارهای `CHANGE_ME` را جایگزین کنید:
 
 - در `.env`: نام برند (`APP_TITLE`)، کلید OpenRouter (`OPENROUTER_KEY`) و کلید Embedding
-- در `librechat.yaml`: شناسه سه مدل (سریع، کدنویس، پژوهش) به همان شکلی که در openrouter.ai/models آمده. قیمت هر مدل را LibreChat خودش از OpenRouter می‌گیرد و کسر اعتبار کاربران از روی همان حساب می‌شود.
+- در `librechat.yaml` مدل‌ها از قبل پر شده‌اند (Claude Haiku، Sonnet و Opus 5.5، Gemini 4 Hydrogen و GPT-6.1 Terra). برای عوض‌کردن، شناسه را از openrouter.ai/models بردارید. قیمت هر مدل را LibreChat خودش از OpenRouter می‌گیرد و کسر اعتبار کاربران از روی همان حساب می‌شود.
 
 پیشنهاد: در داشبورد OpenRouter برای همین کلید سقف اعتبار بگذارید تا یک خطا یا حلقه بی‌پایان نتواند کل اعتبار را مصرف کند.
 
