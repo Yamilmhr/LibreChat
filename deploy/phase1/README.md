@@ -97,6 +97,22 @@ apt install -y certbot python3-certbot-nginx
 certbot --nginx -d chat.iransolarpv.ir
 ```
 
+**اگر دامنه پشت proxy کلودفلر است** (ابر نارنجی، با Origin Certificate کلودفلر روی سرور): به‌جای `librechat.conf` و certbot، از `nginx/librechat-cloudflare.conf` استفاده کنید. اول فهرست IPهای کلودفلر را بسازید تا LibreChat IP واقعی کاربران را ببیند. محدودیت‌های ورود و پیام به‌ازای IP شمرده می‌شوند:
+
+```bash
+{ for ip in $(curl -fsS https://www.cloudflare.com/ips-v4) $(curl -fsS https://www.cloudflare.com/ips-v6); do echo "set_real_ip_from $ip;"; done; echo "real_ip_header CF-Connecting-IP;"; } > /etc/nginx/snippets/cloudflare-realip.conf
+```
+
+```bash
+cp nginx/librechat-cloudflare.conf /etc/nginx/sites-available/librechat && ln -s /etc/nginx/sites-available/librechat /etc/nginx/sites-enabled/librechat
+```
+
+```bash
+nginx -t && systemctl reload nginx
+```
+
+مسیر گواهی و کلید در این فایل باید با سایت‌های دیگر سرور یکی باشد. گواهی باید `chat` را هم پوشش دهد (Origin Certificate پیش‌فرض کلودفلر `*.iransolarpv.ir` را پوشش می‌دهد).
+
 بررسی کنید LibreChat بالا آمده باشد:
 
 ```bash
@@ -123,7 +139,7 @@ docker compose exec api npm run add-balance -- user@example.com 1000000
 - **اگر گواهی صادر نشد:** معمولاً یعنی رکورد DNS هنوز منتشر نشده یا پورت ۸۰ بسته است. خروجی certbot را بررسی کنید.
 - **سرور بدون nginx:** اگر روی سروری اجرا می‌کنید که هیچ برنامه‌ای پورت‌های ۸۰ و ۴۴۳ را نگرفته، به‌جای گام ۶ می‌توانید Caddy همین مجموعه را فعال کنید: در `.env` به `COMPOSE_PROFILES` مقدار `,caddy` را اضافه کنید.
 - **کیفیت مدل آزمایشی:** این مدل کوچک برای آزمودن خود پلتفرم است (ورود، چت، آپلود فایل، جستجو، پروژه‌ها). پاسخ‌هایش، به‌خصوص به فارسی، ساده و گاهی نادرست است. پیش از دعوت کاربران این را به آن‌ها بگویید.
-- **اگر دانلود مدل‌های Ollama خطا داد:** ممکن است مخزن Ollama از سرور شما در دسترس نباشد. در آن صورت فایل مدل باید از منبع دیگری روی سرور منتقل شود.
+- **اگر دانلود مدل‌های Ollama کند بود یا خطا داد:** `ollama pull` از جای قطع‌شده ادامه می‌دهد؛ با `Ctrl+C` متوقف و دوباره اجرا کنید. اگر مخزن Ollama از سرور در دسترس نبود، فایل مدل باید از منبع دیگری روی سرور منتقل شود.
 - **اگر دریافت image ها خطا داد:** در مستندات میزبان سرورتان دنبال mirror برای Docker بگردید، یا LibreChat را از سورس همین ریپو بسازید (بخش `build` در `docker-compose.yml`).
 - **پشتیبان‌گیری:** پوشه `data/` و volume های `pgdata` و `librechat-data` داده‌های کاربران را نگه می‌دارند.
 - **به‌روزرسانی:**
