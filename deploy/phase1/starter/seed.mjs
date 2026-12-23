@@ -88,7 +88,10 @@ async function existingPrompts() {
 }
 
 /** Names compare after Unicode normalization and trimming, as the server may store them. */
-const key = (name) => String(name ?? '').normalize('NFC').trim();
+const key = (name) =>
+  String(name ?? '')
+    .normalize('NFC')
+    .trim();
 
 /** The Mongo id of an agent record, whichever shape the server answered with. */
 const agentId = (agent) => agent?._id ?? agent?.agent?._id ?? null;
