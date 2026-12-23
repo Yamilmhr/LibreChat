@@ -122,7 +122,7 @@ docker compose logs --tail 50 api
 ۷. حساب کاربران بتا را بسازید. ثبت‌نام عمومی بسته است:
 
 ```bash
-docker compose exec api npm run create-user -- user@example.com "Full Name" username
+docker compose exec -w /app api npm run create-user -- user@example.com "Full Name" username
 ```
 
 بدون آرگومان هم اجرا می‌شود و اطلاعات را مرحله‌به‌مرحله می‌پرسد.
@@ -130,7 +130,7 @@ docker compose exec api npm run create-user -- user@example.com "Full Name" user
 ۸. اعتبار یک کاربر را افزایش دهید. هر ۱٬۰۰۰٬۰۰۰ اعتبار معادل یک دلار هزینه مدل است. در حالت آزمایشی پیام‌ها هزینه‌ای ندارند و اعتبار کم نمی‌شود:
 
 ```bash
-docker compose exec api npm run add-balance -- user@example.com 1000000
+docker compose exec -w /app api npm run add-balance -- user@example.com 1000000
 ```
 
 ## نکته‌ها
