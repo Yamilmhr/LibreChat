@@ -3,7 +3,8 @@
  *
  * `tokens.css` imports this file, so the app and a consumer of `@librechat/client/theme.css` load
  * the same files: Inter for `font-sans` and `font-theme-ui`, Roboto Mono for `font-mono`, and
- * Inconsolata, which the ClickHouse theme opts into. Each `url()` names the file by its package
+ * Inconsolata, which the ClickHouse theme opts into, and Vazirmatn, which the stock stack names
+ * after Inter for Persian and Arabic text. Each `url()` names the file by its package
  * export (`@librechat/client/fonts/*`) rather than by a relative path, and the host's bundler
  * resolves and emits it. A relative path would be read against the wrong file: Vite inlines this
  * stylesheet before Tailwind runs, and Tailwind reports every declaration it emits as coming from
@@ -159,6 +160,23 @@
   descent-override: 23.43%;
   line-gap-override: 0%;
   unicode-range: U+0000-052F, U+1D00-27BF;
+}
+
+/**
+ * Persian and Arabic letters. Inter has none, so text in these scripts fell through to the
+ * system `sans-serif`, which on Windows is a poor Persian face. This is Vazirmatn's non-Latin
+ * cut: Arabic-script glyphs only, one variable file for every weight, so Latin text keeps
+ * Inter's glyphs and metrics. `unicode-range` makes the browser fetch it only for a page that
+ * renders one of these characters. Covers Arabic, Arabic Supplement, Extended-A and the
+ * presentation forms, plus ZWNJ and ZWJ, which Persian writes inside words.
+ */
+@font-face {
+  font-display: swap;
+  font-family: Vazirmatn;
+  font-style: normal;
+  font-weight: 100 900;
+  src: url('@librechat/client/fonts/Vazirmatn-NL-wght.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF;
 }
 
 @font-face {

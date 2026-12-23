@@ -181,6 +181,42 @@ function unicodeRangeIncludes(descriptor: string | undefined, codePoint: number)
   });
 }
 
+describe('Vazirmatn font face', () => {
+  const stylesheet = fs.readFileSync(path.resolve(__dirname, 'fonts.css'), 'utf8');
+  const faces = parseFontFaces(stylesheet).filter((face) => face['font-family'] === 'Vazirmatn');
+
+  it('serves every weight of Persian and Arabic text from the checked-in file', () => {
+    expect(faces).toHaveLength(1);
+    const [face] = faces;
+    expect(face.src).toContain("url('@librechat/client/fonts/Vazirmatn-NL-wght.woff2')");
+    expect(fs.existsSync(path.resolve(__dirname, 'fonts/Vazirmatn-NL-wght.woff2'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, 'fonts/vazirmatn-OFL.txt'))).toBe(true);
+    for (const weight of [400, 500, 600, 700]) {
+      expect(coversWeight(face['font-weight'], weight)).toBe(true);
+    }
+  });
+
+  it('covers Persian letters and joiners but leaves Latin to Inter', () => {
+    const [face] = faces;
+    const range = face['unicode-range'];
+    expect(range).toBeDefined();
+    const persian = [
+      0x0627, // Arabic alef 'ا'
+      0x067e, // Persian 'پ'
+      0x06cc, // Persian yeh 'ی'
+      0x06f1, // Extended Arabic-Indic digit '۱'
+      0x200c, // ZWNJ, written inside Persian words
+      0xfefb, // Lam-alef ligature form
+    ];
+    for (const cp of persian) {
+      expect(unicodeRangeIncludes(range, cp)).toBe(true);
+    }
+    for (const cp of [0x0041, 0x0030, 0x05d0, 0x4e00]) {
+      expect(unicodeRangeIncludes(range, cp)).toBe(false);
+    }
+  });
+});
+
 describe('Inter metric-matched fallback font faces', () => {
   const stylesheet = fs.readFileSync(path.resolve(__dirname, 'fonts.css'), 'utf8');
   const faces = parseFontFaces(stylesheet);
@@ -266,7 +302,7 @@ describe('Inter metric-matched fallback font faces', () => {
   });
 
   it('wires Inter Fallback into stock font defaults without altering ClickHouse branding', () => {
-    const stockStack = "Inter, 'Inter Fallback', sans-serif";
+    const stockStack = "Inter, 'Inter Fallback', Vazirmatn, sans-serif";
     expect(defaultAppearance.fontFamily).toBe(stockStack);
     expect(defaultAppearance.displayFontFamily).toBe(stockStack);
     expect(defaultAppearance.dialogTitleFontFamily).toBe(stockStack);
