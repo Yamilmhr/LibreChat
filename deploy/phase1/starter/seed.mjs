@@ -84,24 +84,42 @@ async function existingPrompts() {
     throw new Error(`Could not list prompts (${status})`);
   }
   const groups = Array.isArray(data) ? data : (data.promptGroups ?? []);
-  return new Map(groups.map((group) => [group.name, group._id]));
+  return new Map(groups.map((group) => [key(group.name), group._id]));
 }
 
-async function existingAgents() {
+/** Names compare after Unicode normalization and trimming, as the server may store them. */
+const key = (name) => String(name ?? '').normalize('NFC').trim();
+
+/** The Mongo id of an agent record, whichever shape the server answered with. */
+const agentId = (agent) => agent?._id ?? agent?.agent?._id ?? null;
+
+/** Short, content-free description of a response, for error messages. */
+function describe(status, data) {
+  const keys = data && typeof data === 'object' ? Object.keys(data).slice(0, 12).join(',') : '';
+  return `status ${status}, fields [${keys}]${data?.message ? `, "${String(data.message).slice(0, 80)}"` : ''}`;
+}
+
+async function existingAgents(search) {
   const names = new Map();
   let cursor;
   do {
-    const query = `/api/agents?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
-    const { status, data } = await call('GET', query);
+    const params = new URLSearchParams({ limit: '100' });
+    if (search) {
+      params.set('search', search);
+    }
+    if (cursor) {
+      params.set('cursor', cursor);
+    }
+    const { status, data } = await call('GET', `/api/agents?${params}`);
     if (status !== 200) {
-      throw new Error(`Could not list agents (${status})`);
+      throw new Error(`Could not list agents (${describe(status, data)})`);
     }
     for (const agent of data.data ?? []) {
-      if (agent._id) {
-        names.set(agent.name, agent._id);
+      if (agentId(agent)) {
+        names.set(key(agent.name), agentId(agent));
       }
     }
-    cursor = data.has_more ? data.after : undefined;
+    cursor = data.has_more ? (data.after ?? data.last_id) : undefined;
   } while (cursor);
   return names;
 }
@@ -123,6 +141,8 @@ async function createPrompt(item) {
   return id;
 }
 
+class Unresolved extends Error {}
+
 async function createAgent(item) {
   const { status, data } = await call('POST', '/api/agents', {
     name: item.name,
@@ -135,17 +155,22 @@ async function createAgent(item) {
     tools: [],
   });
   if (status !== 200 && status !== 201) {
-    throw new Error(`agent "${item.name}" (${status}): ${data.message ?? data.error ?? ''}`);
+    throw new Error(`agent "${item.name}" (${describe(status, data)})`);
   }
-  if (data._id) {
-    return data._id;
+  const id = agentId(data);
+  if (id) {
+    return id;
   }
-  const agents = await existingAgents();
-  const id = agents.get(item.name);
-  if (!id) {
-    throw new Error(`agent "${item.name}" was created but its id was not returned`);
+  // No id in the answer: look the new agent up by name before giving up.
+  const found =
+    (await existingAgents(item.name.slice(0, 40))).get(key(item.name)) ??
+    (await existingAgents()).get(key(item.name));
+  if (found) {
+    return found;
   }
-  return id;
+  throw new Unresolved(
+    `agent "${item.name}" may have been created, but its id could not be read (${describe(status, data)})`,
+  );
 }
 
 /** Publishes one source; answers 'published', 'pending', 'listed' or throws. */
@@ -194,9 +219,15 @@ async function main() {
     ...pack.agents.map((item) => ({ kind: 'agent', type: 'agent', item, known: agents })),
   ];
 
+  let stopAgents = false;
   for (const { kind, type, item, known } of items) {
+    if (kind === 'agent' && stopAgents) {
+      counts.failed++;
+      console.log(`  skipped   ${kind.padEnd(6)} ${item.name}`);
+      continue;
+    }
     try {
-      let id = known.get(item.name);
+      let id = known.get(key(item.name));
       if (!id) {
         id = kind === 'prompt' ? await createPrompt(item) : await createAgent(item);
         counts.created++;
@@ -213,6 +244,10 @@ async function main() {
     } catch (error) {
       counts.failed++;
       console.log(`  failed    ${kind.padEnd(6)} ${item.name}: ${error.message}`);
+      // Creating more agents whose ids cannot be read would only leave unpublished copies.
+      if (error instanceof Unresolved) {
+        stopAgents = true;
+      }
     }
   }
 
