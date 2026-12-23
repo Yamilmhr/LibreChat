@@ -129,6 +129,20 @@ services:
     volumes:
       - ollama-data:/root/.ollama
 
+  scholar:
+    # Paper search for the models (MCP): OpenAlex, arXiv, Crossref and doi.org, no API key.
+    # Pulled from the image GitHub builds (.github/workflows/fork-scholar-image.yml); if the
+    # pull fails, `docker compose build scholar` builds it here from mcp/scholar.
+    image: ${SCHOLAR_IMAGE:-ghcr.io/yamilmhr/librechat-scholar:phase1}
+    build: ./mcp/scholar
+    container_name: phase1-scholar
+    restart: always
+    expose:
+      - '8000'
+    environment:
+      # Optional contact address OpenAlex and Crossref ask polite clients to send.
+      - SCHOLAR_MAILTO=${SCHOLAR_MAILTO:-}
+
 volumes:
   ollama-data:
   caddy-data:

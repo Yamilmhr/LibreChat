@@ -1,0 +1,18 @@
+{
+  "name": "librechat-scholar-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server for LibreChat: scholarly search (OpenAlex, arXiv), DOI verification (Crossref) and citations (doi.org).",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "fast-xml-parser": "5.12.1",
+    "zod": "4.6.7"
+  }
+}

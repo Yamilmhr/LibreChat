@@ -28,6 +28,26 @@ marketplace:
 registration:
   socialLogins: []
 
+# Paper search (the scholar service in docker-compose.yml). LibreChat blocks MCP servers on
+# private addresses unless listed here; this one is our own container.
+mcpSettings:
+  allowedAddresses:
+    - 'scholar:8000'
+
+mcpServers:
+  scholar:
+    type: streamable-http
+    url: 'http://scholar:8000/mcp'
+    title: 'جستجوی مقاله'
+    description: 'جستجوی مقاله‌های واقعی در OpenAlex و arXiv، بررسی DOI و ساخت ارجاع APA، IEEE یا BibTeX'
+    chatMenu: true
+    timeout: 30000
+    serverInstructions: |
+      Use these tools whenever the user needs scholarly sources. Search with English keywords
+      even when the user writes in Persian, then answer in the user's language. Cite only papers
+      these tools returned, with their DOI or arXiv link. Run verify_doi on any DOI before citing
+      it. Use cite for reference-list entries and BibTeX. Never invent a reference.
+
 # The wallet stays on so the beta exercises it; the local model below costs nothing.
 balance:
   enabled: true
@@ -100,6 +120,7 @@ modelSpecs:
         - 'این مقاله را آپلود می‌کنم؛ روش و یافته‌های اصلی‌اش را بگو.'
         - 'نکته‌های کلیدی این فایل را با شماره صفحه فهرست کن.'
         - 'این دو فایل را از نظر روش با هم مقایسه کن.'
+      mcpServers: ['scholar']
       preset:
         endpoint: 'Ollama'
         model: 'qwen2.5:1.5b'
@@ -120,6 +141,7 @@ modelSpecs:
         - 'این پاراگراف را با نثر علمی فارسی بازنویسی کن.'
         - 'Turn these notes into the Methods section of my paper.'
         - 'برای این یافته‌ها چکیده فارسی و انگلیسی بنویس.'
+      mcpServers: ['scholar']
       preset:
         endpoint: 'Ollama'
         model: 'qwen2.5:1.5b'

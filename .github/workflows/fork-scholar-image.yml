@@ -1,0 +1,62 @@
+name: Fork Scholar MCP Image
+
+# Builds the phase 1 scholar MCP server (deploy/phase1/mcp/scholar), runs its tests, and
+# publishes the image to GHCR for the server to pull. Runs only in the fork.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/busy-euler-rtbrq0]
+    paths:
+      - 'deploy/phase1/mcp/scholar/**'
+      - '.github/workflows/fork-scholar-image.yml'
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: fork-scholar-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'Yamilmhr/LibreChat'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/yamilmhr/librechat-scholar
+    defaults:
+      run:
+        working-directory: deploy/phase1/mcp/scholar
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Test
+        run: npm ci --no-audit --no-fund && npm test
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: deploy/phase1/mcp/scholar
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:phase1
+            ${{ env.IMAGE }}:${{ github.sha }}
