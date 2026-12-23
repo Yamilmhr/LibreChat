@@ -47,11 +47,21 @@ function ask(question, hidden) {
 
 let token = '';
 
+/**
+ * LibreChat's agent routes refuse clients whose User-Agent does not parse as a browser (they
+ * answer 200 with an SSE "Illegal request"). The seed talks to its own server, so it sends a
+ * browser-shaped agent string that still names itself at the end.
+ */
+const agent =
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 ' +
+  'Safari/537.36 LibreChat-Starter-Seed/1.0';
+
 async function call(method, route, body) {
   const response = await fetch(`${base}${route}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
+      'User-Agent': agent,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
