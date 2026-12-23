@@ -133,6 +133,18 @@ docker compose exec -w /app api npm run create-user -- user@example.com "Full Na
 docker compose exec -w /app api npm run add-balance -- user@example.com 1000000
 ```
 
+۹. بسته شروع Marketplace را بارگذاری کنید: ۸ دستیار و ۱۲ قالب پرامپت برای نوشتن مقاله فارسی و انگلیسی (`starter/pack.json`). اسکریپت با حساب مدیر وارد می‌شود، هر مورد را که هنوز ندارید می‌سازد و در Marketplace منتشر می‌کند. اجرای دوباره چیزی را تکراری نمی‌سازد:
+
+```bash
+docker compose cp starter api:/tmp/starter
+```
+
+```bash
+docker compose exec -e SEED_EMAIL=you@example.com api node /tmp/starter/seed.mjs
+```
+
+رمز حساب را می‌پرسد. دستیارها با مدل آزمایشی ساخته می‌شوند. برای مدل دیگری `-e SEED_PROVIDER=... -e SEED_MODEL=...` را هم بدهید.
+
 ## نکته‌ها
 
 - **زبان فارسی:** رابط کاربری زبان مرورگر را دنبال می‌کند. کاربر می‌تواند از تنظیمات، فارسی را انتخاب کند.
