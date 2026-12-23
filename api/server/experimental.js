@@ -48,6 +48,7 @@ const {
   loadToolApprovalHooks,
   maybeInjectQueryDevtoolsBootstrap,
   injectConfiguredFooterBootstrap,
+  injectLanguageBootstrap,
   injectSidebarBootstrap,
   injectBrand,
   injectColorModeHandoff,
@@ -680,6 +681,7 @@ if (cluster.isMaster) {
     });
 
     indexHTML = injectSidebarBootstrap(indexHTML, appConfig?.interfaceConfig);
+    indexHTML = injectLanguageBootstrap(indexHTML, appConfig?.interfaceConfig);
     indexHTML = injectBrand(indexHTML, appConfig?.interfaceConfig?.logo);
 
     indexHTML = injectColorModeHandoff(indexHTML, appConfig?.interfaceConfig?.colorModeFromUrl);

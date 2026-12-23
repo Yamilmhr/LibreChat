@@ -4534,6 +4534,12 @@ export const interfaceSchema = z
   .object({
     theme: deploymentThemeSchema.optional(),
     logo: logoSchema.optional(),
+    /** The interface language for a browser that has not chosen one (e.g. `en`, `fa`).
+     *  Omit to follow the browser's language; a user's own choice always wins. */
+    defaultLanguage: z
+      .string()
+      .regex(/^[a-zA-Z]{2,3}([-_][a-zA-Z0-9]{2,8})*$/)
+      .optional(),
     /** Enforces desktop navigation labels when set. Omit to let users choose in their browser. */
     sidebarLabels: z.boolean().optional(),
     /** Opens navigation sections in the main canvas instead of beside a conversation. */

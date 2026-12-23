@@ -380,6 +380,8 @@ declare global {
      *  scripts, for questions the first render must not guess at. */
     __LIBRECHAT_CONFIG__?: {
       enableQueryDevtools?: boolean;
+      /** The deployment's `interface.defaultLanguage`, for a browser that has not chosen one. */
+      defaultLanguage?: string;
       /** Whether this deployment configured footer content of its own, so the
        *  composer reserves the footer bar's band on its first frame. */
       hasConfiguredFooter?: boolean;

@@ -5,6 +5,9 @@ version: 1.3.19
 cache: true
 
 interface:
+  # First visit opens in English whatever the browser's language; each user can switch to
+  # Persian in Settings > General > Language, and that choice is remembered.
+  defaultLanguage: en
   # House palette over LibreChat's defaults: a white reading canvas beside a quieter grey sidebar
   # (light), a near-black sidebar beside the stock dark canvas, so the two read as separate planes,
   # and one teal for the accent and every primary action. Users still pick light, dark or high

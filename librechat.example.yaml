@@ -342,6 +342,9 @@ interface:
   #   # Browser tab and home screen icon. Read once at server start. The web app manifest keeps
   #   # the bundled icons.
   #   iconUrl: https://example.com/icon.png
+  # Interface language for a browser that has not chosen one, e.g. en or fa (default: unset,
+  # follow the browser). A user's own choice in Settings always wins.
+  # defaultLanguage: en
   # Deployment theme applied to every user, in both light and dark mode (default: unset).
   # It is not saved to the browser, outranks REACT_APP_THEME_* colors and stored themes,
   # and yields to the high-contrast modes. Either a bundled theme name (librechat, clickhouse):

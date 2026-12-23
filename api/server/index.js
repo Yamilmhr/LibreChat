@@ -57,6 +57,7 @@ const {
   loadToolApprovalHooks,
   maybeInjectQueryDevtoolsBootstrap,
   injectConfiguredFooterBootstrap,
+  injectLanguageBootstrap,
   injectSidebarBootstrap,
   injectBrand,
   injectColorModeHandoff,
@@ -439,6 +440,7 @@ const startServer = async () => {
   });
 
   indexHTML = injectSidebarBootstrap(indexHTML, appConfig?.interfaceConfig);
+  indexHTML = injectLanguageBootstrap(indexHTML, appConfig?.interfaceConfig);
   indexHTML = injectBrand(indexHTML, appConfig?.interfaceConfig?.logo);
 
   indexHTML = injectColorModeHandoff(indexHTML, appConfig.interfaceConfig?.colorModeFromUrl);

@@ -621,6 +621,17 @@ describe('welcome screen heading and footer', () => {
     },
   );
 
+  it.each([undefined, 'en', 'fa'])(
+    'passes the configured default language through: %s',
+    async (defaultLanguage) => {
+      const interfaceConfig = await loadDefaultInterface({
+        config: { interface: { defaultLanguage } },
+        configDefaults: getConfigDefaults(),
+      });
+      expect(interfaceConfig?.defaultLanguage).toBe(defaultLanguage);
+    },
+  );
+
   it('keeps the entity heading and the full footer by default', async () => {
     const interfaceConfig = await loadDefaultInterface({
       config: {},

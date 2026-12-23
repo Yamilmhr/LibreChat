@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import type { SupportedLocale } from './resolve';
+import { getDefaultLanguage, getNavigatorLanguage } from './default';
 import { resolveLocale, supportedLocales } from './resolve';
 import translationEn from './en/translation.json';
 
@@ -100,14 +101,6 @@ function readStoredLanguage() {
   }
 }
 
-function getNavigatorLanguage() {
-  if (typeof navigator === 'undefined') {
-    return 'en';
-  }
-
-  return navigator.language || navigator.languages?.[0] || 'en';
-}
-
 export function normalizeLocale(locale?: string | null): SupportedLocale {
   return resolveLocale(locale === 'auto' ? getNavigatorLanguage() : locale);
 }
@@ -115,7 +108,7 @@ export function normalizeLocale(locale?: string | null): SupportedLocale {
 export function detectInitialLanguage() {
   const cookieLang = readCookie('lang');
   const storedLang = readStoredLanguage();
-  return normalizeLocale(cookieLang || storedLang || getNavigatorLanguage());
+  return normalizeLocale(cookieLang || storedLang || getDefaultLanguage());
 }
 
 export async function ensureLocale(locale?: string | null): Promise<SupportedLocale> {

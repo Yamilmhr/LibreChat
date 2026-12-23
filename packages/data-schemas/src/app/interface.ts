@@ -79,6 +79,7 @@ export async function loadDefaultInterface({
 
   const loadedInterface: AppConfig['interfaceConfig'] = removeNullishValues({
     // UI elements - use schema defaults
+    defaultLanguage: interfaceConfig?.defaultLanguage,
     sidebarLabels: interfaceConfig?.sidebarLabels,
     sidebarPresentation: interfaceConfig?.sidebarPresentation,
     modelSelect:
