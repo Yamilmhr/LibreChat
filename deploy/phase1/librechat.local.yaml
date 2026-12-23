@@ -7,6 +7,26 @@ version: 1.3.19
 cache: true
 
 interface:
+  # House palette over LibreChat's defaults: a white reading canvas beside a quieter grey sidebar
+  # (light), a near-black sidebar beside the stock dark canvas, so the two read as separate planes,
+  # and one teal for the accent and every primary action. Users still pick light, dark or high
+  # contrast, font size and UI scale in Settings.
+  theme:
+    version: 1
+    name: campus
+    modes:
+      light:
+        colors:
+          rgb-surface-canvas: '255 255 255'
+          rgb-page-canvas: '255 255 255'
+          rgb-surface-sidebar: '247 247 248'
+          rgb-surface-submit: '18 110 107'
+          rgb-surface-submit-hover: '10 79 83'
+      dark:
+        colors:
+          rgb-surface-sidebar: '15 15 15'
+          rgb-surface-submit: '18 110 107'
+          rgb-surface-submit-hover: '15 94 92'
   customWelcome: 'نسخه آزمایشی دستیار هوش مصنوعی. پاسخ‌ها از یک مدل کوچک آزمایشی می‌آیند.'
   fileSearch: true
   fileCitations: true
