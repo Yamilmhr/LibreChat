@@ -61,6 +61,7 @@ import EditorHost from '~/components/Workspace/Editor/Host';
 import useSidebarState from '~/hooks/Nav/useSidebarState';
 import { TermsAndConditionsModal } from '~/components/ui';
 import useDrawerSwipe from '~/hooks/Nav/useDrawerSwipe';
+import CreditsReturn from '~/components/Balance/Return';
 import Palette from '~/components/Nav/Palette/Palette';
 import ChatSettingsProvider from './ChatSettings';
 import { useHealthCheck } from '~/data-provider';
@@ -91,6 +92,7 @@ function KeyboardShortcutsProvider() {
     <>
       <KeyboardShortcutsDialog />
       <Palette />
+      <CreditsReturn />
       <KeyboardDeleteDialog />
     </>
   );

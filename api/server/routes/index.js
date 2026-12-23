@@ -24,6 +24,7 @@ const prompts = require('./prompts');
 const schedules = require('./schedules');
 const events = require('./events');
 const ingress = require('./ingress');
+const credits = require('./credits');
 const skills = require('./skills');
 const exhibits = require('./exhibits');
 const artifactShare = require('./artifactShare');
@@ -94,6 +95,7 @@ module.exports = {
   schedules,
   events,
   ingress,
+  credits,
   skills,
   exhibits,
   artifactShare,

@@ -503,6 +503,7 @@ const startServer = async () => {
   app.use('/share/artifact', publicPageHeaders);
   /** Signed provider deliveries: before every body parser, since the signature covers the raw body. */
   app.use('/api/agents/events/in', routes.ingress);
+  app.use('/api/credits/webhook/stripe', routes.credits.webhook);
   app.use(excludeRumBodyParser(express.json({ limit: '3mb' })));
   app.use(excludeRumBodyParser(express.urlencoded({ extended: true, limit: '3mb' })));
   app.use(handleJsonParseError);
@@ -598,6 +599,7 @@ const startServer = async () => {
   app.use('/api/categories', routes.categories);
   app.use('/api/endpoints', routes.endpoints);
   app.use('/api/balance', routes.balance);
+  app.use('/api/credits', routes.credits.router);
   app.use('/api/models', routes.models);
   app.use('/api/config', preAuthTenantMiddleware, optionalJwtAuth, routes.config);
   app.use('/api/files', await routes.files.initialize());

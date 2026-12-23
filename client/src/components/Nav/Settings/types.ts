@@ -46,6 +46,10 @@ export type SectionId =
 export interface SettingsContextValue {
   discordManagement?: boolean;
   balanceEnabled: boolean;
+  /** Credit top-up is on: people can ask for or buy credits. */
+  creditsEnabled?: boolean;
+  /** Top-up is on and the person is an admin, who reviews requests. */
+  canReviewCredits?: boolean;
   hasAnyPersonalizationFeature: boolean;
   hasMemoryOptOut: boolean;
   /** Memories can be used and read, the permissions the sidebar entry was gated on. */

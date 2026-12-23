@@ -64,7 +64,9 @@ import { showLiaAtom } from '~/components/Lia/store';
 import { autoScrollAtom } from '~/store/autoScroll';
 import Avatar from '../SettingsTabs/Account/Avatar';
 import CodeEnvironments from './CodeEnvironments';
+import Review from '~/components/Balance/Review';
 import About from '../SettingsTabs/About/About';
+import TopUp from '~/components/Balance/TopUp';
 import ApiKeys from '../SettingsTabs/ApiKeys';
 import MemoryToggle from './MemoryToggle';
 import DisplayName from './DisplayName';
@@ -901,6 +903,24 @@ export const registry: SettingEntry[] = [
     labelKey: 'com_ui_settings_label_auto_refill',
     show: (ctx) => ctx.balanceEnabled,
     Component: AutoRefill,
+  },
+  {
+    id: 'topUp',
+    tab: ACCOUNT,
+    section: 'billing',
+    labelKey: 'com_ui_settings_label_top_up',
+    keywords: ['credits', 'buy', 'pay', 'top up', 'request', 'balance'],
+    show: (ctx) => ctx.creditsEnabled === true,
+    Component: TopUp,
+  },
+  {
+    id: 'creditReview',
+    tab: ACCOUNT,
+    section: 'billing',
+    labelKey: 'com_ui_settings_label_credit_review',
+    keywords: ['credits', 'approve', 'grant', 'requests', 'admin'],
+    show: (ctx) => ctx.canReviewCredits === true,
+    Component: Review,
   },
   // Account · Danger zone
   {

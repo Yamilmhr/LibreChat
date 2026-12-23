@@ -20,6 +20,7 @@ import type {
   SkillSyncConfig,
   TExhibitsConfig,
   TFollowUpsConfig,
+  TCreditsConfig,
   FiltersConfig,
   EXHIBITS_CONFIG_KEY,
 } from 'librechat-data-provider';
@@ -90,6 +91,7 @@ export interface AppConfig {
   [EXHIBITS_CONFIG_KEY]?: TExhibitsConfig;
   /** Suggested follow-up questions under the latest reply */
   followUps?: TFollowUpsConfig;
+  credits?: TCreditsConfig;
   /** Source-scoped content filter configuration */
   filters?: FiltersConfig;
   /** Message filter configuration (PII and future filter types) */

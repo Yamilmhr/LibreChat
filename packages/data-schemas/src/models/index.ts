@@ -52,6 +52,7 @@ import { createAgentKeyRunModel } from './agentKeyRun';
 import { createPromptGroupModel } from './promptGroup';
 import { createSystemGrantModel } from './systemGrant';
 import { createMCPAudienceModel } from './mcpAudience';
+import { createCreditOrderModel } from './creditOrder';
 import { createAgentEventLogModel } from './eventLog';
 import { createAgentEventWatchModel } from './watch';
 import { createPluginAuthModel } from './pluginAuth';
@@ -99,6 +100,7 @@ export function createModels(mongoose: typeof import('mongoose')): {
   Session: ReturnType<typeof createSessionModel>;
   Passkey: ReturnType<typeof createPasskeyModel>;
   Balance: ReturnType<typeof createBalanceModel>;
+  CreditOrder: ReturnType<typeof createCreditOrderModel>;
   Conversation: ReturnType<typeof createConversationModel>;
   ChatProject: ReturnType<typeof createChatProjectModel>;
   CodeEnvironment: ReturnType<typeof createCodeEnvironmentModel>;
@@ -185,6 +187,7 @@ export function createModels(mongoose: typeof import('mongoose')): {
     Session: createSessionModel(mongoose),
     Passkey: createPasskeyModel(mongoose),
     Balance: createBalanceModel(mongoose),
+    CreditOrder: createCreditOrderModel(mongoose),
     Conversation: createConversationModel(mongoose),
     ChatProject: createChatProjectModel(mongoose),
     CodeEnvironment: createCodeEnvironmentModel(mongoose),

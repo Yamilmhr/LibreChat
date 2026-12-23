@@ -225,6 +225,7 @@ export {
   createMCPAuthorityCredentialRevision,
   createMCPAuthorityDatabaseSourceRevision,
   digestMCPAuthorityValue,
+  toPublicCreditOrder,
 } from './methods';
 export { FAVORITE_ITEM_TYPES } from './types/favorite';
 export {

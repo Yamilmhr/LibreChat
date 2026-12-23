@@ -5397,6 +5397,13 @@ export type TStartupConfig = {
   exhibitsEnabled?: boolean;
   /** `followUps.enabled`; signed in only. Without it the client asks for no suggestions. */
   followUpsEnabled?: boolean;
+  /** Credit top-up is on: what can be bought or asked for, and how. */
+  credits?: {
+    packages: TCreditPackage[];
+    instructions?: string;
+    requests: boolean;
+    checkout: boolean;
+  };
   /** `exhibits.fileSizeLimit` in bytes, with the library; the editor checks a file before sending. */
   exhibitsFileSizeLimit?: number;
   /** `exhibits.publicLinks.enabled`, and shared links are on; signed in only. Making one also
@@ -6478,6 +6485,78 @@ export const followUpsConfigSchema = z
 
 export type TFollowUpsConfig = z.infer<typeof followUpsConfigSchema>;
 
+/** A package of credits that people can ask for or buy. */
+export const creditPackageSchema = z
+  .object({
+    /** Stable name of the package, used in requests and payments. */
+    id: z.string().regex(/^[a-z0-9_-]{1,32}$/),
+    /** Credits added to the balance (1,000,000 credits = 1 USD of model usage). */
+    credits: z.number().int().positive().max(1_000_000_000_000),
+    /** Shown instead of the credit amount, such as "Semester". */
+    label: z.string().min(1).max(64).optional(),
+    /**
+     * What the package costs, in whole units of the currency (`5` is five euros). Without a price
+     * the package can only be requested, never paid for online.
+     */
+    price: z
+      .object({
+        amount: z.number().positive().max(1_000_000_000),
+        /** ISO 4217 code, such as `eur` or `irr`. */
+        currency: z
+          .string()
+          .regex(/^[a-zA-Z]{3}$/)
+          .transform((value) => value.toLowerCase()),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+export type TCreditPackage = z.infer<typeof creditPackageSchema>;
+
+/**
+ * Topping up the balance from the app. People ask for a package, and someone who may manage users
+ * approves the request once paid, or grants credits directly; with `stripe` on, people can also
+ * pay by card. Needs `balance.enabled`, because credits mean nothing without a balance.
+ */
+export const creditsConfigSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    /** Shown above the packages: how to pay for a request, whom to ask. Plain text. */
+    instructions: z.string().min(1).max(2_000).optional(),
+    packages: z
+      .array(creditPackageSchema)
+      .max(12)
+      .default([])
+      .refine((list) => new Set(list.map((item) => item.id)).size === list.length, {
+        message: 'Package ids must be unique',
+      }),
+    requests: z
+      .object({
+        /** Whether people can ask for a package to be approved by hand. */
+        enabled: z.boolean().default(true),
+        /** Requests one person may have waiting at the same time. */
+        maxPending: z.number().int().min(1).max(20).default(3),
+      })
+      .strict()
+      .default({ enabled: true, maxPending: 3 }),
+    /**
+     * Card payments through Stripe Checkout. The keys come from `STRIPE_SECRET_KEY` and
+     * `STRIPE_WEBHOOK_SECRET`, never from this file, because it is not a secret store.
+     */
+    stripe: z
+      .object({
+        enabled: z.boolean().default(false),
+        /** Minutes a checkout page stays payable (Stripe allows 30 to 1440). */
+        expiresMinutes: z.number().int().min(30).max(1_440).default(60),
+      })
+      .strict()
+      .default({ enabled: false, expiresMinutes: 60 }),
+    /** Requests and checkouts one person may start in a minute. */
+    maxPerMinute: z.number().int().min(1).max(100).default(5),
+  })
+  .strict();
+export type TCreditsConfig = z.infer<typeof creditsConfigSchema>;
+
 /**
  * Section for the standalone artifact library, separate from the `artifacts` agent
  * capability that renders artifacts written inside a message. Readers go through this
@@ -6686,6 +6765,7 @@ export const configSchema = z.object({
     })),
   [EXHIBITS_CONFIG_KEY]: exhibitsConfigSchema.default(() => exhibitsConfigSchema.parse({})),
   followUps: followUpsConfigSchema.default(() => followUpsConfigSchema.parse({})),
+  credits: creditsConfigSchema.default(() => creditsConfigSchema.parse({})),
   secureImageLinks: z.boolean().optional(),
   imageOutputType: z.nativeEnum(EImageOutputType).default(EImageOutputType.PNG),
   conversationList: conversationListConfigSchema.default(() =>

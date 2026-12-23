@@ -85,6 +85,8 @@ import { createKeyMethods, type KeyMethods } from './key';
 import { createFileStorageMethods } from './fileStorage';
 import { createFileMethods } from './file';
 export { createFileStorageMethods } from './fileStorage';
+export { toPublicCreditOrder } from './creditOrder';
+export type { NewCreditOrder, StoredCreditOrder, CreditOrderChange } from './creditOrder';
 export type { ServedArtifact, ServedArtifactFile } from './exhibit/serve';
 /* Memories */
 import { createMemoryMethods, type MemoryMethods } from './memory';
@@ -211,6 +213,7 @@ import {
   defaultRate,
 } from './tx';
 import { createTransactionMethods, type TransactionMethods } from './transaction';
+import { createCreditOrderMethods, type CreditOrderMethods } from './creditOrder';
 import { createSpendTokensMethods, type SpendTokensMethods } from './spendTokens';
 import {
   createPromptMethods,
@@ -417,6 +420,7 @@ export type AllMethods = {
   ChatProjectAccessMethods &
   TxMethods &
   TransactionMethods &
+  CreditOrderMethods &
   SpendTokensMethods &
   PromptMethods &
   SkillMethods &
@@ -712,6 +716,7 @@ export function createMethods(
     /* Tier 3 */
     ...txMethods,
     ...transactionMethods,
+    ...createCreditOrderMethods(mongoose),
     ...spendTokensMethods,
     ...promptMethods,
     ...skillMethods,
@@ -848,6 +853,7 @@ export type {
   ChatProjectAccessMethods,
   TxMethods,
   TransactionMethods,
+  CreditOrderMethods,
   SpendTokensMethods,
   PromptMethods,
   SkillMethods,

@@ -117,6 +117,7 @@ export * from './conversations';
 export * from './titles';
 /* Follow-up suggestions */
 export * from './followups';
+export * from './credits';
 /* Messages */
 export * from './messages';
 /* Skills */

@@ -307,6 +307,18 @@ export const pullRequestDisconnect = () => pullRequestOAuthRoot;
 /** Suggested follow-up questions for a reply. */
 export const followUps = () => `${BASE_URL}/api/followups`;
 
+export const credits = () => `${BASE_URL}/api/credits`;
+export const creditOrders = () => `${credits()}/orders`;
+export const creditOrderCancel = (id: string) =>
+  `${creditOrders()}/${encodeURIComponent(id)}/cancel`;
+export const creditRequests = () => `${credits()}/requests`;
+export const creditCheckout = () => `${credits()}/checkout`;
+export const adminCreditOrders = (status?: 'pending') =>
+  `${credits()}/admin/orders${buildQuery({ status })}`;
+export const adminCreditOrder = (id: string, action: 'approve' | 'reject') =>
+  `${credits()}/admin/orders/${encodeURIComponent(id)}/${action}`;
+export const adminCreditGrants = () => `${credits()}/admin/grants`;
+
 export const genTitle = (conversationId: string) =>
   `${conversationsRoot}/gen_title/${encodeURIComponent(conversationId)}`;
 

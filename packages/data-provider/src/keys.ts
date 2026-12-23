@@ -1,5 +1,7 @@
 export enum QueryKeys {
   followUps = 'followUps',
+  creditOrders = 'creditOrders',
+  adminCreditOrders = 'adminCreditOrders',
   slackApps = 'slackApps',
   discordApplications = 'discordApplications',
   discordCommands = 'discordCommands',

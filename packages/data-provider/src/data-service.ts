@@ -123,6 +123,7 @@ import type * as mod from './marketplaceModeration';
 import type * as inst from './marketplaceInstall';
 import type { TFileConfig } from './file-config';
 import type * as l from './marketplaceRead';
+import type * as cr from './types/credits';
 import type * as tl from './types/tools';
 import type * as t from './types';
 import {
@@ -1751,6 +1752,43 @@ export function markConversationUnread(
 
 export function generateFollowUps(payload: m.TFollowUpsRequest): Promise<m.TFollowUpsResponse> {
   return request.post(endpoints.followUps(), payload);
+}
+
+export function getCreditOrders(): Promise<cr.TCreditOrdersResponse> {
+  return request.get(endpoints.creditOrders());
+}
+
+export function requestCredits(payload: cr.TCreditRequestBody): Promise<cr.TCreditOrderResponse> {
+  return request.post(endpoints.creditRequests(), payload);
+}
+
+export function cancelCreditOrder(id: string): Promise<cr.TCreditOrderResponse> {
+  return request.post(endpoints.creditOrderCancel(id));
+}
+
+export function startCreditCheckout(
+  payload: cr.TCreditCheckoutBody,
+): Promise<cr.TCreditCheckoutResponse> {
+  return request.post(endpoints.creditCheckout(), payload);
+}
+
+export function getAdminCreditOrders(status?: 'pending'): Promise<cr.TAdminCreditOrdersResponse> {
+  return request.get(endpoints.adminCreditOrders(status));
+}
+
+export function approveCreditOrder(id: string): Promise<cr.TCreditOrderResponse> {
+  return request.post(endpoints.adminCreditOrder(id, 'approve'));
+}
+
+export function rejectCreditOrder(
+  id: string,
+  payload: cr.TCreditRejectBody,
+): Promise<cr.TCreditOrderResponse> {
+  return request.post(endpoints.adminCreditOrder(id, 'reject'), payload);
+}
+
+export function grantCredits(payload: cr.TCreditGrantBody): Promise<cr.TCreditOrderResponse> {
+  return request.post(endpoints.adminCreditGrants(), payload);
 }
 
 export function genTitle(payload: m.TGenTitleRequest): Promise<m.TGenTitleResponse> {

@@ -52,6 +52,7 @@ export * from './types/tools';
 export * from './types/files';
 export * from './types/mcpServers';
 export * from './types/mutations';
+export * from './types/credits';
 export * from './types/queries';
 export * from './types/schedules';
 export * from './cadence';

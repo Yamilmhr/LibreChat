@@ -55,6 +55,23 @@ balance:
   autoRefillEnabled: false
   display: 'credits'
 
+# Settings > Account > Billing: people pick a package and send a request; an admin approves it
+# under "Credit requests" in the same place, or adds credits to an account directly.
+# No prices here: the beta is free, so the packages only set how much is asked for.
+credits:
+  enabled: true
+  instructions: |
+    برای اعتبار بیشتر یک بسته را انتخاب کنید و درخواست بفرستید.
+    مدیر انجمن درخواست را بررسی می‌کند و اعتبار به حساب شما اضافه می‌شود.
+  packages:
+    - id: 'small'
+      credits: 5000000
+    - id: 'large'
+      credits: 20000000
+  requests:
+    enabled: true
+    maxPending: 2
+
 endpoints:
   custom:
     # Pull the model once after start-up:

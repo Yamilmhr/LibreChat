@@ -4,6 +4,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import {
   AgentCapabilities,
   Permissions,
+  SystemRoles,
   PermissionTypes,
   isTwoFactorPolicyProvider,
 } from 'librechat-data-provider';
@@ -66,6 +67,8 @@ export function useSettingsContext(): SettingsContextValue {
   const hasMemoryAccess = canUseMemories === true && canReadMemories === true;
 
   const balanceEnabled = startupConfig?.balance?.enabled === true;
+  const creditsEnabled = balanceEnabled && startupConfig?.credits != null;
+  const canReviewCredits = creditsEnabled && user?.role === SystemRoles.ADMIN;
   const langfuseConnectionAccess = startupConfig?.langfuseConnectionAccess === true;
   const langfusePromptSyncAccess = startupConfig?.langfusePromptSyncAccess === true;
   const adminPanelURL = startupConfig?.adminPanelURL ?? '';
@@ -124,6 +127,8 @@ export function useSettingsContext(): SettingsContextValue {
     () => ({
       discordManagement,
       balanceEnabled,
+      creditsEnabled,
+      canReviewCredits,
       hasAnyPersonalizationFeature,
       hasMemoryOptOut,
       hasMemoryAccess,
@@ -158,6 +163,8 @@ export function useSettingsContext(): SettingsContextValue {
     [
       discordManagement,
       balanceEnabled,
+      creditsEnabled,
+      canReviewCredits,
       hasAnyPersonalizationFeature,
       hasMemoryOptOut,
       hasMemoryAccess,
