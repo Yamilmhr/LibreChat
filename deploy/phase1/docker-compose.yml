@@ -142,6 +142,9 @@ services:
     environment:
       # Optional contact address OpenAlex and Crossref ask polite clients to send.
       - SCHOLAR_MAILTO=${SCHOLAR_MAILTO:-}
+      # Optional free key from openalex.org/settings/api-key: its own daily budget instead of
+      # the small one OpenAlex shares among everyone on this server's IP address.
+      - OPENALEX_API_KEY=${OPENALEX_API_KEY:-}
 
 volumes:
   ollama-data:

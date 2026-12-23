@@ -108,6 +108,9 @@ export async function searchOpenAlex(fetch, { query, limit, fromYear, toYear, op
   if (opts.mailto) {
     params.set('mailto', opts.mailto);
   }
+  if (opts.openalexKey) {
+    params.set('api_key', opts.openalexKey);
+  }
   const data = await getJson(fetch, `https://api.openalex.org/works?${params}`, opts.agent);
   return (data?.results ?? []).map((work) => ({
     title: work.title ?? '(untitled)',

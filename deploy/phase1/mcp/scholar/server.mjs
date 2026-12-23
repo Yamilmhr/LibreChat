@@ -1,7 +1,8 @@
 // Scholar MCP server: real papers, verified DOIs and formatted citations for LibreChat.
 // Streamable HTTP, stateless: every POST /mcp gets a fresh server and transport.
 // Environment: PORT (default 8000), SCHOLAR_MAILTO (optional contact address that OpenAlex
-// and Crossref ask polite clients to send; leave unset to send none).
+// and Crossref ask polite clients to send; leave unset to send none), OPENALEX_API_KEY
+// (optional: without one, OpenAlex shares a small free daily budget per IP address).
 
 import http from 'node:http';
 import * as z from 'zod';
@@ -23,6 +24,7 @@ const port = Number(process.env.PORT ?? 8000);
 const mailto = process.env.SCHOLAR_MAILTO || undefined;
 const opts = {
   mailto,
+  openalexKey: process.env.OPENALEX_API_KEY || undefined,
   agent: `LibreChat-Scholar-MCP/1.0${mailto ? ` (mailto:${mailto})` : ''}`,
 };
 const MAX_BODY = 1024 * 1024;

@@ -86,10 +86,15 @@ test('searchOpenAlex sends the filters and maps works', async () => {
   });
 });
 
-test('searchOpenAlex sends no contact address unless one is configured', async () => {
+test('searchOpenAlex sends no contact address or key unless configured', async () => {
   const fetch = fake({ 'https://api.openalex.org/works': { body: { results: [] } } });
   await searchOpenAlex(fetch, { query: 'x y', limit: 1 }, opts);
-  assert.equal(new URL(fetch.calls[0].url).searchParams.has('mailto'), false);
+  const plain = new URL(fetch.calls[0].url).searchParams;
+  assert.equal(plain.has('mailto'), false);
+  assert.equal(plain.has('api_key'), false);
+
+  await searchOpenAlex(fetch, { query: 'x y', limit: 1 }, { ...opts, openalexKey: 'k-123' });
+  assert.equal(new URL(fetch.calls[1].url).searchParams.get('api_key'), 'k-123');
 });
 
 test('searchArxiv parses one or many Atom entries', async () => {
