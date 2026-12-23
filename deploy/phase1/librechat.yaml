@@ -25,7 +25,7 @@ registration:
   socialLogins: []
 
 # Per-user credit wallet. 1,000,000 credits = 1 USD of provider cost (tokenConfig below).
-# Top up a user by hand during the beta: docker compose exec api npm run add-balance
+# Top up a user by hand during the beta: docker compose exec -w /app api npm run add-balance
 balance:
   enabled: true
   startBalance: 2000000
