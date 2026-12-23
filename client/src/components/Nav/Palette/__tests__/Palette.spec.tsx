@@ -1,0 +1,216 @@
+import { RecoilRoot } from 'recoil';
+import { Provider, createStore } from 'jotai';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { paletteOpenAtom } from '../state';
+import Palette from '../Palette';
+
+const mockNavigate = jest.fn();
+const mockSelectSpec = jest.fn();
+const mockNewChat = jest.fn();
+const mockConversations = jest.fn();
+let mockSearchStatus = 'disabled';
+
+jest.mock('~/hooks/useKeyboardShortcuts', () => ({
+  isMac: false,
+  useShortcutActions: () => [
+    { id: 'newChat', labelKey: 'com_ui_new_chat', run: mockNewChat },
+    { id: 'openSettings', labelKey: 'com_nav_settings', run: jest.fn() },
+    { id: 'submitMessage', labelKey: 'com_shortcut_send_message', run: jest.fn() },
+  ],
+  resolveShortcutBindings: () =>
+    new Map([['newChat', jest.requireActual('@librechat/chat').parseBinding('Control+Shift+O')]]),
+}));
+
+jest.mock('~/data-provider', () => ({
+  useGetStartupConfig: () => ({
+    data: {
+      modelSpecs: {
+        list: [
+          { name: 'research', label: 'پژوهش', description: 'Research with real papers' },
+          {
+            name: 'coder',
+            label: { en: 'Coder', fa: 'برنامه‌نویس' },
+            description: 'Programming help',
+          },
+        ],
+      },
+    },
+  }),
+  useGetEndpointsQuery: () => ({ data: {} }),
+  useConversationsInfiniteQuery: (params: unknown) => mockConversations(params),
+}));
+
+jest.mock('~/hooks', () => ({
+  useLocalize: () => (key: string) => key,
+  useDebounce: <T,>(value: T) => value,
+  useNewConvo: () => ({ newConversation: jest.fn() }),
+  useGetConversation: () => jest.fn(),
+}));
+
+jest.mock('~/hooks/Conversations/useOpenConversationId', () => () => () => 'current-convo');
+jest.mock('~/hooks/Conversations/useNavigateToConvo', () => () => ({
+  navigateToConvo: mockNavigate,
+}));
+jest.mock('~/hooks/Nav/useSidebarReadiness', () => ({
+  useSearchEnabledStatus: () => mockSearchStatus,
+}));
+jest.mock(
+  '~/hooks/useLocalizedConfig',
+  () =>
+    () =>
+    (value: unknown, fallback = '') =>
+      typeof value === 'string'
+        ? value
+        : ((value as Record<string, string> | undefined)?.en ?? fallback),
+);
+jest.mock('~/hooks/Input/useSelectMention', () => () => ({ onSelectSpec: mockSelectSpec }));
+
+const listing = (titles: string[], extra: object = {}) => ({
+  data: {
+    pages: [
+      {
+        conversations: titles.map((title, index) => ({ conversationId: `c${index}`, title })),
+        nextCursor: null,
+      },
+    ],
+  },
+  isError: false,
+  isFetching: false,
+  ...extra,
+});
+
+function renderOpen() {
+  const store = createStore();
+  store.set(paletteOpenAtom, true);
+  render(
+    <RecoilRoot>
+      <Provider store={store}>
+        <Palette />
+      </Provider>
+    </RecoilRoot>,
+  );
+  return { store, input: screen.getByRole('combobox') };
+}
+
+const options = () => screen.getAllByRole('option').map((option) => option.textContent);
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  mockSearchStatus = 'disabled';
+  mockConversations.mockReturnValue(listing(['مقاله‌ی فوتوولتائیک', 'Thesis outline']));
+  [mockNavigate, mockSelectSpec, mockNewChat].forEach((mock) => mock.mockClear());
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+describe('Palette', () => {
+  it('opens on recent chats, then models, then commands, hiding composer-only commands', () => {
+    renderOpen();
+
+    const groups = screen
+      .getAllByRole('group')
+      .map((group) => group.getAttribute('aria-labelledby'));
+    expect(groups).toHaveLength(3);
+    expect(options()[0]).toContain('مقاله‌ی فوتوولتائیک');
+    expect(screen.getByRole('group', { name: 'com_ui_chats' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'com_ui_palette_models' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Coder/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /com_ui_new_chat/ })).toHaveTextContent(
+      'Ctrl+Shift+O',
+    );
+    expect(screen.queryByRole('option', { name: /com_shortcut_send_message/ })).toBeNull();
+  });
+
+  it('runs the chosen command after the palette closes', () => {
+    const { store, input } = renderOpen();
+
+    fireEvent.change(input, { target: { value: 'new' } });
+    expect(options()[0]).toContain('com_ui_new_chat');
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(store.get(paletteOpenAtom)).toBe(false);
+    expect(mockNewChat).not.toHaveBeenCalled();
+    act(() => {
+      jest.runAllTimers();
+    });
+    expect(mockNewChat).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves the active option with the arrow keys and wraps around', () => {
+    const { input } = renderOpen();
+    const all = screen.getAllByRole('option');
+
+    expect(all[0]).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(all[1]).toHaveAttribute('aria-selected', 'true');
+    expect(input).toHaveAttribute('aria-activedescendant', all[1].id);
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(all[all.length - 1]).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('filters recent chats here when the server has no search, Arabic letters included', () => {
+    const { input } = renderOpen();
+
+    fireEvent.change(input, { target: { value: 'مقالهي' } });
+
+    expect(screen.getByRole('option', { name: /مقاله‌ی فوتوولتائیک/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Thesis/ })).toBeNull();
+    expect(mockConversations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: undefined }),
+    );
+  });
+
+  it('asks the server when it can search, and opens the chosen chat', () => {
+    mockSearchStatus = 'enabled';
+    const { input } = renderOpen();
+    mockConversations.mockReturnValue(listing(['Matched on the server']));
+
+    fireEvent.change(input, { target: { value: 'solar' } });
+    expect(mockConversations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: 'solar', sortBy: 'updatedAt' }),
+    );
+    fireEvent.click(screen.getByRole('option', { name: /Matched on the server/ }));
+    act(() => {
+      jest.runAllTimers();
+    });
+
+    expect(mockNavigate).toHaveBeenCalledWith(expect.objectContaining({ conversationId: 'c0' }), {
+      currentConvoId: 'current-convo',
+    });
+  });
+
+  it('selects a model spec by its label or description', () => {
+    const { input } = renderOpen();
+
+    fireEvent.change(input, { target: { value: 'papers' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    act(() => {
+      jest.runAllTimers();
+    });
+
+    expect(mockSelectSpec).toHaveBeenCalledWith(expect.objectContaining({ name: 'research' }));
+  });
+
+  it('says so when chats are being searched or could not be searched', () => {
+    mockConversations.mockReturnValue({ data: undefined, isError: false, isFetching: true });
+    const { input } = renderOpen();
+    fireEvent.change(input, { target: { value: 'zzz' } });
+    expect(screen.getByText('com_ui_palette_searching')).toBeInTheDocument();
+
+    mockConversations.mockReturnValue({ data: undefined, isError: true, isFetching: false });
+    fireEvent.change(input, { target: { value: 'zzzz' } });
+    expect(screen.getByText('com_ui_palette_chats_failed')).toBeInTheDocument();
+  });
+
+  it('shows nothing found for a query nothing answers', () => {
+    const { input } = renderOpen();
+
+    fireEvent.change(input, { target: { value: 'qqqqqq' } });
+
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    expect(screen.getByRole('status')).toHaveTextContent('com_ui_nothing_found');
+  });
+});

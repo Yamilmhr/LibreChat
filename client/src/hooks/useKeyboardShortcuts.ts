@@ -26,6 +26,7 @@ import useOpenConversationId from '~/hooks/Conversations/useOpenConversationId';
 import { useArchiveConvoMutation, useGetStartupConfig } from '~/data-provider';
 import { runPlaygroundAction } from '~/components/Chat/Playground/state';
 import { leaveGuardAtom } from '~/components/Workspace/Page/guard';
+import { paletteOpenAtom } from '~/components/Nav/Palette/state';
 import { mainTextareaId, NotificationSeverity } from '~/common';
 import { openSettingsAtom } from '~/components/Nav/Settings';
 import useSidebarToggle from '~/hooks/Nav/useSidebarToggle';
@@ -47,6 +48,14 @@ export type ShortcutDefinition = {
 };
 
 export const shortcutDefinitions = {
+  openPalette: {
+    labelKey: 'com_shortcut_open_palette',
+    groupKey: 'com_shortcut_group_general',
+    displayMac: '⌘ K',
+    displayOther: 'Ctrl+K',
+    ariaMac: 'Meta+K',
+    ariaOther: 'Control+K',
+  },
   showShortcuts: {
     labelKey: 'com_shortcut_show_shortcuts',
     groupKey: 'com_shortcut_group_general',
@@ -298,6 +307,7 @@ export type ShortcutActionId = keyof typeof shortcutDefinitions;
  * acts on it.
  */
 export const EDITING_ALLOWED_SHORTCUTS: ReadonlySet<ShortcutActionId> = new Set([
+  'openPalette',
   'focusChat',
   'focusSearch',
   'showShortcuts',
@@ -548,6 +558,12 @@ export function useShortcutActions(): ShortcutAction[] {
     setShowShortcutsDialog((prev) => !prev);
     return true;
   }, [setShowShortcutsDialog]);
+
+  const setPaletteOpen = useSetAtom(paletteOpenAtom);
+  const handleOpenPalette = useCallback(() => {
+    setPaletteOpen(true);
+    return true;
+  }, [setPaletteOpen]);
 
   const leaveGuard = useAtomValue(leaveGuardAtom);
   const handleNewChat = useCallback(() => {
@@ -934,6 +950,7 @@ export function useShortcutActions(): ShortcutAction[] {
 
   const handlers = useMemo<Record<ShortcutActionId, () => boolean | void>>(
     () => ({
+      openPalette: handleOpenPalette,
       showShortcuts: handleShowShortcuts,
       newChat: handleNewChat,
       focusChat: handleFocusChatInput,
@@ -966,6 +983,7 @@ export function useShortcutActions(): ShortcutAction[] {
       openMCP: handleOpenMCP,
     }),
     [
+      handleOpenPalette,
       handleShowShortcuts,
       handleNewChat,
       handleFocusChatInput,
