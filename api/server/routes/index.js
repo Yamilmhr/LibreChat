@@ -19,6 +19,7 @@ const memories = require('./memories');
 const presets = require('./presets');
 const projects = require('./projects');
 const marketplace = require('./marketplace');
+const followups = require('./followups');
 const prompts = require('./prompts');
 const schedules = require('./schedules');
 const events = require('./events');
@@ -89,6 +90,7 @@ module.exports = {
   prompts,
   projects,
   marketplace,
+  followups,
   schedules,
   events,
   ingress,

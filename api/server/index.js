@@ -591,6 +591,7 @@ const startServer = async () => {
   app.use('/api/presets', routes.presets);
   app.use('/api/projects', routes.projects);
   app.use('/api/marketplace', routes.marketplace);
+  app.use('/api/followups', routes.followups);
   app.use('/api/prompts', routes.prompts);
   app.use('/api/skills', routes.skills);
   app.use('/api/artifacts', routes.exhibits);

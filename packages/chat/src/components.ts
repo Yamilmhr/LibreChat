@@ -362,6 +362,7 @@ export type { ChatPaneProps } from './components/pane/ChatPane';
 export type { ChatPaneView, ChatPaneColumn } from './components/pane/view';
 export { default as ChatScreen } from './components/pane/Screen';
 export { default as ChatStarters } from './components/pane/starters';
+export { default as FollowUps } from './components/messages/FollowUps';
 export { getChatPaneChrome } from './components/pane/chrome';
 export { loadScreenMessages, loadFollowedThread } from './components/pane/load';
 export type { FollowedThreadProps } from './components/pane/Followed';
@@ -373,6 +374,7 @@ export type {
 } from './components/pane/Screen';
 export type { ChatPaneChrome } from './components/pane/chrome';
 export type { ChatStartersProps } from './components/pane/starters';
+export type { FollowUpsProps } from './components/messages/FollowUps';
 
 /** Message list root: the scroll container, mount window and pending tail around the thread. */
 export { default as MessagesView } from './components/messages/MessagesView';

@@ -1,17 +1,12 @@
-import { Providers } from '@librechat/agents';
 import { logger } from '@librechat/data-schemas';
-import { Constants, EModelEndpoint, inputTokensIncludesCache } from 'librechat-data-provider';
-import type { AppConfig, IUser } from '@librechat/data-schemas';
+import { Constants, inputTokensIncludesCache } from 'librechat-data-provider';
+import type { AppConfig } from '@librechat/data-schemas';
 import type { TEndpoint } from 'librechat-data-provider';
-import type { ClientOptions } from '@librechat/agents';
-import type { EndpointDbMethods, OpenAIConfiguration } from '~/types';
 import type { ActivityLabelLLM } from './runtime';
+import type { EndpointDbMethods } from '~/types';
 import type { TurnSource } from '~/agents/scope';
 import { getProviderConfig } from '~/endpoints/config/providers';
-import { createSafeUser, createSafeAgent } from '~/utils/env';
-import { resolveRequestTenantId } from '~/middleware/tenant';
-import { resolveConfigHeaders } from '~/utils/headers';
-import { omitTitleOptions } from '~/agents/client';
+import { buildSideModel } from '~/agents/sideModel';
 
 /** Additive label fields may precede the rebuilt data-provider artifact in a
  * package-local typecheck, so keep the endpoint view structural here. */
@@ -146,12 +141,6 @@ export interface ResolveActivityLabelModelParams {
   ids: { messageId?: string; conversationId?: string; parentMessageId?: string };
   db: EndpointDbMethods;
 }
-
-/** Azure resolution reads an instance name that only some configs carry. */
-type MaybeAzureConfig = ClientOptions & {
-  azureOpenAIApiInstanceName?: string;
-  configuration?: OpenAIConfiguration;
-};
 
 /** Generation cap for label calls — ~25x the largest legitimate 4–9 word
  *  header, so truncation can never clip a real label. Replaces the stripped
@@ -402,112 +391,17 @@ export async function resolveActivityLabelModel({
   } else {
     model = runModel;
   }
-  const options = await providerConfig.getOptions({
+  return buildSideModel({
     req,
+    providerConfig,
     endpoint,
-    model_parameters: { model },
+    agentEndpoint,
+    model,
+    agent,
+    ids,
     db,
+    maxOutputTokens: LABEL_MAX_OUTPUT_TOKENS,
   });
-  const llmConfig = options.llmConfig as MaybeAzureConfig | undefined;
-  let provider = (options.provider ??
-    providerConfig.overrideProvider ??
-    agent.provider) as Providers;
-  if (endpoint === EModelEndpoint.azureOpenAI && llmConfig?.azureOpenAIApiInstanceName == null) {
-    provider = Providers.OPENAI;
-  } else if (
-    endpoint === EModelEndpoint.azureOpenAI &&
-    llmConfig?.azureOpenAIApiInstanceName != null &&
-    provider !== Providers.AZURE
-  ) {
-    provider = Providers.AZURE;
-  }
-  /** Sanitized copy, exactly like the title path: the label often runs a
-   *  DIFFERENT (cheaper) model than the primary generation, so
-   *  primary-generation options must not ride along. `omitTitleOptions`
-   *  drops thinking/streaming/output-cap keys that can make the label
-   *  request fail outright on the substitute model — or spend extended
-   *  thinking on a 4–9 word header and blow the settlement window. The
-   *  `modelKwargs` output caps go for the same reason (copied, not mutated:
-   *  `llmConfig` is shared with the memoized provider resolution). */
-  const rawOptions = { ...(llmConfig ?? {}) } as MaybeAzureConfig & {
-    maxTokens?: number;
-    modelKwargs?: Record<string, unknown>;
-    clientOptions?: { defaultHeaders?: unknown };
-  };
-  /** Top-level `maxTokens` too, exactly like the title path — it is not in
-   *  `omitTitleOptions`, and a primary cap sized for the agent's model can
-   *  be unsupported or absurd on the substitute label model. */
-  delete rawOptions.maxTokens;
-  if (rawOptions.modelKwargs != null) {
-    const modelKwargs = { ...rawOptions.modelKwargs };
-    delete modelKwargs.max_completion_tokens;
-    delete modelKwargs.max_output_tokens;
-    rawOptions.modelKwargs = modelKwargs;
-  }
-  /** The filter drops the Anthropic `clientOptions` carrier, so restore it
-   *  WHENEVER it exists — by the SAME reference. It holds client
-   *  CONSTRUCTION options, not generation parameters: proxy
-   *  `defaultHeaders`, and for user-provided base URLs the SSRF-safe
-   *  `fetchOptions` (guarded Undici dispatcher, `redirect: 'error'`).
-   *  Restoring only when headers were present silently stripped those
-   *  guards from label calls to user-controlled URLs, re-opening DNS
-   *  rebinding/redirect paths the endpoint validation exists to block; the
-   *  same-reference restore also lets `resolveConfigHeaders` mutate the
-   *  object the client is actually built from. */
-  const anthropicCarrier = rawOptions.clientOptions;
-  const clientOptions = Object.fromEntries(
-    Object.entries(rawOptions).filter(([key]) => !omitTitleOptions.has(key)),
-  ) as MaybeAzureConfig & {
-    clientOptions?: { defaultHeaders?: unknown };
-    modelKwargs?: Record<string, unknown>;
-  };
-  if (anthropicCarrier != null && clientOptions.clientOptions == null) {
-    clientOptions.clientOptions = anthropicCarrier;
-  }
-  /** Replace the stripped primary caps with a SMALL one — see
-   *  {@link LABEL_MAX_OUTPUT_TOKENS} — routed with the SAME model/API
-   *  conversion as the OpenAI builder (endpoints/openai/llm.ts): GPT-5+
-   *  rejects `max_tokens`, so its cap goes to `modelKwargs`
-   *  (responses-API aware); o-series reasoning models get NO cap at all,
-   *  matching the title path, since they reject `max_tokens` and have no
-   *  stable kwargs cap across API surfaces (the 200-char persistence bound
-   *  still applies); Google-family wrappers read `maxOutputTokens`. */
-  const isGpt5Plus = model != null && /\bgpt-[5-9](?:\.\d+)?\b/i.test(model);
-  const isOSeries = model != null && /\bo[1-9](?:[-.]|\b)/i.test(model);
-  if (provider === Providers.GOOGLE || provider === Providers.VERTEXAI) {
-    (clientOptions as { maxOutputTokens?: number }).maxOutputTokens = LABEL_MAX_OUTPUT_TOKENS;
-  } else if (isGpt5Plus) {
-    const paramName =
-      (rawOptions as { useResponsesApi?: boolean }).useResponsesApi === true
-        ? 'max_output_tokens'
-        : 'max_completion_tokens';
-    clientOptions.modelKwargs = {
-      ...(clientOptions.modelKwargs ?? {}),
-      [paramName]: LABEL_MAX_OUTPUT_TOKENS,
-    };
-  } else if (!isOSeries) {
-    (clientOptions as { maxTokens?: number }).maxTokens = LABEL_MAX_OUTPUT_TOKENS;
-  }
-  if (options.configOptions) {
-    clientOptions.configuration = options.configOptions;
-  }
-  /** Resolve request-based header placeholders across provider-specific
-   *  header locations, mirroring titleConvo — proxies that key on
-   *  conversation/user metadata need them on label calls too. */
-  resolveConfigHeaders({
-    llmConfig: clientOptions,
-    user: createSafeUser(req.user as IUser | undefined),
-    tenantId: resolveRequestTenantId(req),
-    body: ids,
-    agent: createSafeAgent(agent),
-  });
-  return {
-    provider,
-    clientOptions: clientOptions as ClientOptions,
-    /** Priced with the LABEL endpoint's rates, not the agent's. */
-    endpointTokenConfig: options.endpointTokenConfig,
-    sameEndpoint: endpoint === agentEndpoint,
-  };
 }
 
 /** Phase-model resolution shares credentials and sanitization with child labels. */

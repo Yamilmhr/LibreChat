@@ -113,6 +113,60 @@ function renderView(props: Partial<MessagesViewProps>, host: MessagesHost, chat 
 }
 
 describe('MessagesView', () => {
+  describe('follow-up slot', () => {
+    const turn = [
+      { messageId: 'question-1', conversationId: 'convo-1', isCreatedByUser: true },
+      {
+        messageId: 'reply-1',
+        parentMessageId: 'question-1',
+        conversationId: 'convo-1',
+        isCreatedByUser: false,
+      },
+    ] as TMessage[];
+    const finished = { ...contract, latestMessageId: 'reply-1' } as ChatContract;
+
+    it('renders under the finished reply the thread ends on', () => {
+      const renderFollowUps = jest.fn(() => <aside aria-label="Suggestions" />);
+      renderView(
+        { messagesTree: turn, messages: turn },
+        createHost({ renderFollowUps }).host,
+        finished,
+      );
+
+      expect(screen.getByLabelText('Suggestions')).toBeInTheDocument();
+      expect(renderFollowUps).toHaveBeenLastCalledWith({
+        conversationId: 'convo-1',
+        messageId: 'reply-1',
+        parentMessageId: 'question-1',
+        fullWidth: false,
+      });
+      expect(screen.getByTestId('screenshot-target')).not.toContainElement(
+        screen.getByLabelText('Suggestions'),
+      );
+    });
+
+    it('waits while a reply is being written', () => {
+      const renderFollowUps = jest.fn(() => <aside aria-label="Suggestions" />);
+      renderView({ messagesTree: turn, messages: turn }, createHost({ renderFollowUps }).host, {
+        ...finished,
+        isSubmitting: true,
+      } as ChatContract);
+
+      expect(renderFollowUps).not.toHaveBeenCalled();
+    });
+
+    it('stays off a secondary list', () => {
+      const renderFollowUps = jest.fn(() => <aside aria-label="Suggestions" />);
+      renderView(
+        { messagesTree: turn, messages: turn, primary: false },
+        createHost({ renderFollowUps }).host,
+        finished,
+      );
+
+      expect(renderFollowUps).not.toHaveBeenCalled();
+    });
+  });
+
   it('renders the thread inside the screenshot target of the conversation it belongs to', () => {
     renderView({}, createHost().host);
 

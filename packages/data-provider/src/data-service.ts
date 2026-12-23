@@ -1749,6 +1749,10 @@ export function markConversationUnread(
   return request.post(endpoints.markConversationUnread(), { arg: payload });
 }
 
+export function generateFollowUps(payload: m.TFollowUpsRequest): Promise<m.TFollowUpsResponse> {
+  return request.post(endpoints.followUps(), payload);
+}
+
 export function genTitle(payload: m.TGenTitleRequest): Promise<m.TGenTitleResponse> {
   return request.get(endpoints.genTitle(payload.conversationId));
 }

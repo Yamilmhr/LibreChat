@@ -39,6 +39,7 @@ import { FLAT_THREAD } from '~/components/Chat/Messages/Thread/flag';
 import DeleteDialog from '~/components/Chat/Messages/DeleteDialog';
 import MessageAudio from '~/components/Chat/Messages/MessageAudio';
 import MessageUsage from '~/components/Chat/Input/TokenUsage/Turn';
+import AppFollowUps from '~/components/Chat/Messages/FollowUps';
 import { useFileMapContext } from '~/Providers/FileMapContext';
 import { useScreenshot } from '~/hooks/ScreenshotContext';
 import { useAgentsMapContext } from './AgentsMapContext';
@@ -173,6 +174,7 @@ export const appMessagesHost: MessagesHost = {
   useMessageFeedback: useAppMessageFeedback,
   renderMessageAudio: (props) => <AppMessageAudio {...props} />,
   renderMessageUsage: (props) => <MessageUsage {...props} />,
+  renderFollowUps: (props) => <AppFollowUps {...props} />,
   useScreenshotTarget: () => useScreenshot().screenshotTargetRef,
   useAutoScroll: () => useAtomValue(autoScrollAtom),
   useSeenSource: useConversationSeenSource,

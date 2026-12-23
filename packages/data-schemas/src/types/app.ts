@@ -19,6 +19,7 @@ import type {
   TToolCallPreviewsConfig,
   SkillSyncConfig,
   TExhibitsConfig,
+  TFollowUpsConfig,
   FiltersConfig,
   EXHIBITS_CONFIG_KEY,
 } from 'librechat-data-provider';
@@ -87,6 +88,8 @@ export interface AppConfig {
   };
   /** Standalone artifact library */
   [EXHIBITS_CONFIG_KEY]?: TExhibitsConfig;
+  /** Suggested follow-up questions under the latest reply */
+  followUps?: TFollowUpsConfig;
   /** Source-scoped content filter configuration */
   filters?: FiltersConfig;
   /** Message filter configuration (PII and future filter types) */

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { Constants } from 'librechat-data-provider';
 import { cn, useLocalize } from '@librechat/client';
 import type { RefObject, ReactNode, ReactElement } from 'react';
@@ -19,6 +19,7 @@ import { useOptionalSteerHost } from '../../react/steer/host';
 import { useMessagesHost } from '../../react/messages/host';
 import { useChatContext } from '../../react/chat/context';
 import { useMessagePartsHost } from '../../react/host';
+import { findLatestReply } from './FollowUps';
 import PendingSteers from './PendingSteers';
 import ScrollButton from './ScrollButton';
 import PendingTurn from './PendingTurn';
@@ -139,6 +140,14 @@ export default function MessagesView({
   } = useChatContext();
   const conversationId = conversation?.conversationId;
   const autoScroll = host.useAutoScroll();
+  /** Only the primary list offers suggestions, and only once the reply has finished. */
+  const reply = useMemo(
+    () =>
+      primary && !isSubmitting && host.renderFollowUps != null
+        ? findLatestReply(messages, latestMessageId)
+        : null,
+    [primary, isSubmitting, host.renderFollowUps, messages, latestMessageId],
+  );
   const {
     contentRef,
     scrollableRef,
@@ -285,6 +294,14 @@ export default function MessagesView({
                     </OffscreenRowsProvider>
                   </RowMountProvider>
                 </div>
+                {reply != null &&
+                  treeConversationId != null &&
+                  host.renderFollowUps?.({
+                    conversationId: treeConversationId,
+                    messageId: reply.messageId,
+                    parentMessageId: reply.parentMessageId ?? '',
+                    fullWidth: maximizeChatSpace === true,
+                  })}
                 {renderPendingTurn?.({ scrollableRef, messages, maximizeChatSpace })}
               </>
             )}

@@ -200,6 +200,16 @@ export type MessageAudioProps = {
  * again when either changes, not for each frame of the response's text, so the rest of the
  * object may be a frame behind.
  */
+/** What the follow-up slot receives: the finished reply the thread ends on. */
+export type FollowUpsSlotProps = {
+  conversationId: string;
+  /** The reply the suggestions follow. */
+  messageId: string;
+  /** The question that reply answered. */
+  parentMessageId: string;
+  fullWidth: boolean;
+};
+
 export type MessageUsageProps = {
   children?: ReactNode;
   message: TMessage;
@@ -243,6 +253,8 @@ export interface MessagesHost {
   /** Renders the app's read-aloud control, or `null` while read-aloud is off. */
   renderMessageAudio: (props: MessageAudioProps) => ReactNode;
   renderMessageUsage?: (props: MessageUsageProps) => ReactNode;
+  /** Suggested next questions under the thread's latest reply; none where the app offers none. */
+  renderFollowUps?: (props: FollowUpsSlotProps) => ReactNode;
   /** The element the app's conversation screenshot captures; none outside a screenshot provider. */
   useScreenshotTarget: () => RefObject<HTMLDivElement> | undefined;
   /** Whether the viewer asked the thread to follow new content to the bottom. */

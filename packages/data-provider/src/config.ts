@@ -5395,6 +5395,8 @@ export type TStartupConfig = {
   agentEventsEnabled?: boolean;
   /** `exhibits.enabled`; signed in only. Without it the client shows no artifact library. */
   exhibitsEnabled?: boolean;
+  /** `followUps.enabled`; signed in only. Without it the client asks for no suggestions. */
+  followUpsEnabled?: boolean;
   /** `exhibits.fileSizeLimit` in bytes, with the library; the editor checks a file before sending. */
   exhibitsFileSizeLimit?: number;
   /** `exhibits.publicLinks.enabled`, and shared links are on; signed in only. Making one also
@@ -6451,6 +6453,36 @@ export const protectedSearchPoolSchema = z
  * capability that renders artifacts written inside a message. Readers go through this
  * constant, so the key is spelled in one place.
  */
+/**
+ * Suggested follow-up questions under the latest reply. A separate model call reads the last
+ * question and answer and proposes what the reader might ask next; clicking one sends it. Off
+ * until enabled, because every suggestion set is one more (billed) model call.
+ */
+export const followUpsConfigSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    /**
+     * Endpoint whose credentials run the call, such as a custom endpoint's name. Default: the
+     * endpoint the reply came from (an agent's reply needs this set).
+     */
+    endpoint: z.string().optional(),
+    /** Model for the call. Default: that endpoint's `titleModel`, else the reply's model. */
+    model: z.string().optional(),
+    /** How many questions to suggest. */
+    count: z.number().int().min(1).max(5).default(3),
+    /** Replaces the built-in instruction. `{{count}}` stands for the number of questions. */
+    prompt: z.string().min(1).max(4_000).optional(),
+    /** Characters of the question and of the answer the model reads, each. */
+    maxContextChars: z.number().int().min(500).max(20_000).default(4_000),
+    /** Suggestion calls one person may start in a minute. */
+    maxPerMinute: z.number().int().min(1).max(100).default(10),
+    /** How long the call may take before the suggestions are dropped, in milliseconds. */
+    timeoutMs: z.number().int().min(1_000).max(300_000).default(30_000),
+  })
+  .strict();
+
+export type TFollowUpsConfig = z.infer<typeof followUpsConfigSchema>;
+
 export const EXHIBITS_CONFIG_KEY = 'exhibits';
 
 export const exhibitsConfigSchema = z
@@ -6653,6 +6685,7 @@ export const configSchema = z.object({
       recheckIntervalMs: 3_600_000,
     })),
   [EXHIBITS_CONFIG_KEY]: exhibitsConfigSchema.default(() => exhibitsConfigSchema.parse({})),
+  followUps: followUpsConfigSchema.default(() => followUpsConfigSchema.parse({})),
   secureImageLinks: z.boolean().optional(),
   imageOutputType: z.nativeEnum(EImageOutputType).default(EImageOutputType.PNG),
   conversationList: conversationListConfigSchema.default(() =>

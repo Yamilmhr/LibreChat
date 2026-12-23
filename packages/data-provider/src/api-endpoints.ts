@@ -304,6 +304,9 @@ export const pullRequestConnect = () => `${pullRequestOAuthRoot}/connect`;
 
 export const pullRequestDisconnect = () => pullRequestOAuthRoot;
 
+/** Suggested follow-up questions for a reply. */
+export const followUps = () => `${BASE_URL}/api/followups`;
+
 export const genTitle = (conversationId: string) =>
   `${conversationsRoot}/gen_title/${encodeURIComponent(conversationId)}`;
 

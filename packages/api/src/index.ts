@@ -115,6 +115,8 @@ export * from './marketplace';
 /* Conversations */
 export * from './conversations';
 export * from './titles';
+/* Follow-up suggestions */
+export * from './followups';
 /* Messages */
 export * from './messages';
 /* Skills */

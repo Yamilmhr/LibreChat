@@ -45,6 +45,19 @@ export type TGenTitleResponse = {
   titleRevision?: number;
 };
 
+export type TFollowUpsRequest = {
+  conversationId: string;
+  /** The reply the suggestions follow. */
+  messageId: string;
+  /** The question that reply answered, so one read finds both. */
+  parentMessageId: string;
+};
+
+export type TFollowUpsResponse = {
+  /** Questions the reader might ask next; empty when none could be made. */
+  suggestions: string[];
+};
+
 export type PresetDeleteResponse = {
   acknowledged: boolean;
   deletedCount: number;

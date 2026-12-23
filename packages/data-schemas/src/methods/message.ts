@@ -886,6 +886,21 @@ interface MessageSaveMetadata {
   createdAtOnInsert?: Date;
 }
 
+/** One side of a question-and-answer pair, as plain values. */
+export interface MessageTurnPart {
+  text: string;
+  /** Content parts of a reply that has them; the text is then usually empty. */
+  content?: unknown[];
+  endpoint?: string;
+  model?: string;
+}
+
+/** A reply and the question it answered. */
+export interface MessageTurn {
+  request: MessageTurnPart;
+  response: MessageTurnPart;
+}
+
 export interface MessageMethods {
   settleCompactionSnapshot(
     job: {
@@ -1113,6 +1128,17 @@ export interface MessageMethods {
     from?: Date;
     to?: Date;
   }): Promise<Pick<IMessage, 'text' | 'content'> | null>;
+  /**
+   * A reply and the question it answered, read together for follow-up suggestions. `null` when the
+   * reply is not the owner's, is not an assistant reply to that question, failed, or either message
+   * holds private text: nothing private is read for a side call.
+   */
+  getMessageTurn(params: {
+    user: string;
+    conversationId: string;
+    messageId: string;
+    parentMessageId: string;
+  }): Promise<MessageTurn | null>;
   getBranchLinks(
     params: { user: string; conversationId: string },
     options?: PublicationRead,
@@ -5509,6 +5535,63 @@ export function createMessageMethods(
     return Message.meiliSearch(query, searchOptions, hydrate);
   }
 
+  async function getMessageTurn({
+    user,
+    conversationId,
+    messageId,
+    parentMessageId,
+  }: {
+    user: string;
+    conversationId: string;
+    messageId: string;
+    parentMessageId: string;
+  }): Promise<MessageTurn | null> {
+    if (!user || !conversationId || !messageId || !parentMessageId) {
+      return null;
+    }
+    const Message = mongoose.models.Message as Model<IMessage>;
+    /** One read for both: the client names the parent, and the pair is checked below. */
+    const rows = await Message.find(
+      {
+        user,
+        conversationId,
+        messageId: { $in: [messageId, parentMessageId] },
+        privateText: { $exists: false },
+      },
+      {
+        messageId: 1,
+        parentMessageId: 1,
+        isCreatedByUser: 1,
+        text: 1,
+        content: 1,
+        endpoint: 1,
+        model: 1,
+        error: 1,
+      },
+    )
+      .limit(2)
+      .lean<IMessage[]>();
+    const response = rows.find((row) => row.messageId === messageId);
+    const request = rows.find((row) => row.messageId === parentMessageId);
+    if (
+      !response ||
+      !request ||
+      response.isCreatedByUser === true ||
+      response.error === true ||
+      request.isCreatedByUser !== true ||
+      response.parentMessageId !== parentMessageId
+    ) {
+      return null;
+    }
+    const plain = (row: IMessage): MessageTurnPart => ({
+      text: typeof row.text === 'string' ? row.text : '',
+      content: Array.isArray(row.content) ? (row.content as unknown[]) : undefined,
+      endpoint: row.endpoint ?? undefined,
+      model: row.model ?? undefined,
+    });
+    return { request: plain(request), response: plain(response) };
+  }
+
   async function getPersistedPrivateTextId(input: {
     userId: string;
     tenantId?: string;
@@ -5623,6 +5706,7 @@ export function createMessageMethods(
         ? deps.readPlaygroundMessage(identity, (witness) => getMessage(identity, witness))
         : getMessage(identity),
     getRunAnswer,
+    getMessageTurn,
     getBranchLinks: (scope, options) =>
       readHistory(scope, (witness) => getBranchLinks(scope, witness), options),
     getMessagesByCursor: (filter, options) =>

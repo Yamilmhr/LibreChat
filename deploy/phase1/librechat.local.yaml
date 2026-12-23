@@ -71,6 +71,18 @@ endpoints:
       modelDisplayLabel: 'مدل آزمایشی'
       freeOfCharge: true
 
+# Three suggested next questions under each finished reply, written by the local model.
+# Each set is one more model call, so on a CPU-only server it adds a few seconds of load
+# after every answer; set enabled: false to turn it off. The endpoint and model are named
+# so agent conversations (Marketplace agents) get suggestions too.
+followUps:
+  enabled: true
+  endpoint: 'Ollama'
+  model: 'qwen2.5:1.5b'
+  count: 3
+  maxContextChars: 2500
+  timeoutMs: 90000
+
 # Not enforced: a conversation with a Marketplace agent carries no model spec, and enforcing
 # would refuse it. The specs still lead the model menu.
 modelSpecs:
