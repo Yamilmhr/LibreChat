@@ -123,3 +123,102 @@ export const getMessageTimestamp = (
     isRecent: Math.abs(now.getTime() - date.getTime()) < RECENT_THRESHOLD_MS,
   };
 };
+
+/** A calendar day in the reader's time zone, as a comparable key. */
+export const dayKey = (date: Date): string =>
+  `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+const DAY_FORMATS: Record<'weekday' | 'date' | 'year', Intl.DateTimeFormatOptions> = {
+  weekday: { weekday: 'long' },
+  date: { weekday: 'long', month: 'long', day: 'numeric' },
+  year: { year: 'numeric', month: 'long', day: 'numeric' },
+};
+
+const getDayFormatter = (
+  locale: string | undefined,
+  kind: keyof typeof DAY_FORMATS,
+): Intl.DateTimeFormat => {
+  const key = `${locale ?? ''}|${kind}`;
+  let formatter = dayFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, DAY_FORMATS[kind]);
+    dayFormatters.set(key, formatter);
+  }
+  return formatter;
+};
+
+/** Upper-cases the first letter where the script has case ("today" -> "Today"). */
+const capitalize = (text: string, locale?: string): string =>
+  text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+
+export type DayLabel = {
+  /** Localized label: "Today", "Yesterday", a weekday this week, or the date. */
+  label: string;
+  /** ISO date (YYYY-MM-DD, reader's time zone) for the `<time>` element. */
+  iso: string;
+};
+
+/**
+ * Names the calendar day of a message for a divider: today and yesterday in words, a weekday
+ * within the past week, then the date (with the year once it is not the current one). Every form
+ * comes from `Intl`, so it follows the reader's language and that language's own calendar.
+ */
+export const getDayLabel = (value?: string | null, locale?: string): DayLabel | null => {
+  if (!isValidTimestamp(value)) {
+    return null;
+  }
+  const safeLocale = resolveLocale(locale);
+  const date = new Date(value);
+  const now = new Date(Date.now());
+  const startOf = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate());
+  const days = Math.round((startOf(now).getTime() - startOf(date).getTime()) / 86_400_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const iso = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+  let label: string;
+  if (days === 0 || days === 1) {
+    label = getRelativeFormatter(safeLocale).format(-days, 'day');
+  } else if (days > 1 && days < 7) {
+    label = getDayFormatter(safeLocale, 'weekday').format(date);
+  } else if (date.getFullYear() === now.getFullYear()) {
+    label = getDayFormatter(safeLocale, 'date').format(date);
+  } else {
+    label = getDayFormatter(safeLocale, 'year').format(date);
+  }
+  return { label: capitalize(label, safeLocale), iso };
+};
+
+/** A message's calendar day key, or null while it has no valid `createdAt`. */
+export const messageDay = (value?: string | null): string | null =>
+  isValidTimestamp(value) ? dayKey(new Date(value)) : null;
+
+/**
+ * Which rows open a new calendar day, by index, from each row's day key. Nothing is marked while
+ * the whole thread falls on one day; once it spans several, the first dated row is marked too so
+ * every block is named. A row without a day (a reply still streaming) belongs to the day before it.
+ */
+export function dayBreaks(days: ReadonlyArray<string | null>): boolean[] {
+  const breaks: boolean[] = new Array(days.length).fill(false);
+  let previous: string | null = null;
+  let first = -1;
+  let spans = false;
+  for (let index = 0; index < days.length; index++) {
+    const key = days[index];
+    if (key == null) {
+      continue;
+    }
+    if (previous == null) {
+      first = index;
+    } else if (key !== previous) {
+      breaks[index] = true;
+      spans = true;
+    }
+    previous = key;
+  }
+  if (spans && first >= 0) {
+    breaks[first] = true;
+  }
+  return breaks;
+}

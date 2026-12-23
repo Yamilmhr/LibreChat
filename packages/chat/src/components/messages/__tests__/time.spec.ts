@@ -1,4 +1,4 @@
-import { isValidTimestamp, getMessageTimestamp } from '../time';
+import { dayBreaks, messageDay, getDayLabel, isValidTimestamp, getMessageTimestamp } from '../time';
 
 describe('isValidTimestamp', () => {
   it('returns false for missing values', () => {
@@ -113,5 +113,70 @@ describe('getMessageTimestamp', () => {
 
     expect(getMessageTimestamp(iso, 'en-US', true)?.absolute).toMatch(/3:05\sPM/);
     expect(getMessageTimestamp(iso, 'en-US', false)?.absolute).toMatch(/15:05/);
+  });
+});
+
+describe('getDayLabel', () => {
+  /** Midday local time, so a day either side stays on its own calendar day in any zone. */
+  const NOW = new Date(2026, 5, 12, 12, 0, 0);
+  const at = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
+
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('names today and yesterday in words, capitalized', () => {
+    expect(getDayLabel(at(0), 'en-US')?.label).toBe('Today');
+    expect(getDayLabel(at(1), 'en-US')?.label).toBe('Yesterday');
+  });
+
+  it('uses the weekday within the past week, then the date, then the year', () => {
+    expect(getDayLabel(at(3), 'en-US')?.label).toBe('Tuesday');
+    expect(getDayLabel(at(20), 'en-US')?.label).toBe('Saturday, May 23');
+    expect(getDayLabel(new Date(2025, 11, 31, 12).toISOString(), 'en-US')?.label).toBe(
+      'December 31, 2025',
+    );
+  });
+
+  it("follows the reader's language and its calendar", () => {
+    expect(getDayLabel(at(0), 'fa')?.label).toBe('امروز');
+    expect(getDayLabel(at(1), 'fa')?.label).toBe('دیروز');
+    /** Persian dates use the Solar Hijri calendar and Persian digits. */
+    expect(getDayLabel(new Date(2025, 11, 31, 12).toISOString(), 'fa')?.label).toMatch(/۱۴۰۴/);
+  });
+
+  it('gives the local calendar date for the time element', () => {
+    expect(getDayLabel(at(0), 'en-US')?.iso).toBe('2026-06-12');
+  });
+
+  it('returns null for a missing or invalid value', () => {
+    expect(getDayLabel(undefined, 'en-US')).toBeNull();
+    expect(getDayLabel('not-a-date', 'en-US')).toBeNull();
+  });
+});
+
+describe('dayBreaks', () => {
+  it('marks nothing while every row is on one day', () => {
+    expect(dayBreaks(['d1', 'd1', 'd1'])).toEqual([false, false, false]);
+  });
+
+  it('marks the first row and each new day once the thread spans several', () => {
+    expect(dayBreaks(['d1', 'd1', 'd2', 'd2', 'd3'])).toEqual([true, false, true, false, true]);
+  });
+
+  it('lets an undated row belong to the day before it', () => {
+    expect(dayBreaks([null, 'd1', null, 'd2', null])).toEqual([false, true, false, true, false]);
+    expect(dayBreaks([])).toEqual([]);
+  });
+
+  it('keys a message by its local calendar day', () => {
+    expect(messageDay(new Date(2026, 0, 2, 23, 59).toISOString())).toBe(
+      messageDay(new Date(2026, 0, 2, 0, 1).toISOString()),
+    );
+    expect(messageDay(undefined)).toBeNull();
   });
 });

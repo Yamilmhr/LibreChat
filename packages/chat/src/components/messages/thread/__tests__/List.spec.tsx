@@ -24,13 +24,14 @@ jest.mock('../Message', () => ({
   ),
 }));
 
-const row = (depth: number, text = `turn ${depth}`): ThreadRow => {
+const row = (depth: number, text = `turn ${depth}`, createdAt?: string): ThreadRow => {
   const message = {
     messageId: `m${depth}`,
     parentMessageId: depth === 0 ? 'root' : `m${depth - 1}`,
     conversationId: 'convo-1',
     text,
     depth,
+    createdAt,
   } as TMessage;
   return {
     source: message,
@@ -88,5 +89,31 @@ describe('the flat thread list', () => {
 
     view.rerender(thread(rows, null));
     expect(mounted()).toEqual(['row-m0', 'row-m1', 'row-m2']);
+  });
+
+  describe('day dividers', () => {
+    const monday = new Date(2026, 5, 8, 10).toISOString();
+    const tuesday = new Date(2026, 5, 9, 10).toISOString();
+
+    it('draws none while the thread stays on one day', () => {
+      render(thread([row(0, 'a', monday), row(1, 'b', monday)]));
+      expect(screen.queryAllByTestId('day-divider')).toHaveLength(0);
+    });
+
+    it('opens each day of a thread that spans several', () => {
+      render(thread([row(0, 'a', monday), row(1, 'b', monday), row(2, 'c', tuesday)]));
+      const dividers = screen.getAllByRole('separator');
+      expect(dividers).toHaveLength(2);
+      expect(dividers[1].nextElementSibling).toBe(screen.getByTestId('row-m2'));
+      expect(dividers[1].querySelector('time')).toHaveAttribute('datetime', '2026-06-09');
+    });
+
+    it('keeps the rows mounted when a new day adds a divider above them', () => {
+      const view = render(thread([row(0, 'a', monday), row(1, 'b', monday)]));
+      const first = screen.getByTestId('row-m0');
+      view.rerender(thread([row(0, 'a', monday), row(1, 'b', monday), row(2, 'c', tuesday)]));
+      expect(screen.getAllByTestId('day-divider')).toHaveLength(2);
+      expect(screen.getByTestId('row-m0')).toBe(first);
+    });
   });
 });
