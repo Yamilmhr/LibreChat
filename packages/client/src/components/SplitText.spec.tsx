@@ -33,6 +33,18 @@ describe('SplitText', () => {
     }
   });
 
+  it('animates a word in a joining script whole so its letters stay connected', () => {
+    const { container } = render(<SplitText text="پاسخ‌ها از مدل AI" />);
+    const boxes = Array.from(container.querySelectorAll('p > span[dir="auto"]'));
+    const letters = boxes.map((box) =>
+      Array.from(box.querySelectorAll('span.inline-block.will-change-transform')).map(
+        (span) => span.textContent,
+      ),
+    );
+
+    expect(letters).toEqual([['پاسخ‌ها'], ['از'], ['مدل'], ['A', 'I']]);
+  });
+
   it.each([
     ['rtl', 'Welcome to reeva::chat', ['Welcome', 'to', 'reeva::chat']],
     ['ltr', 'שלום עולם', ['שלום', 'עולם']],

@@ -70,7 +70,15 @@ const getSegmenter = (): IntlSegmenter | null => {
   return segmenter;
 };
 
+/** Scripts whose letters join: a box around each letter breaks the join, so a word in one
+ * of them animates whole. */
+const cursive =
+  /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Nko}\p{Script=Mongolian}\p{Script=Mandaic}\p{Script=Adlam}\p{Script=Hanifi_Rohingya}]/u;
+
 const splitGraphemes = (text: string): string[] => {
+  if (cursive.test(text)) {
+    return [text];
+  }
   const instance = getSegmenter();
   if (instance) {
     return Array.from(instance.segment(text)).map((s: SegmentData) => s.segment);
