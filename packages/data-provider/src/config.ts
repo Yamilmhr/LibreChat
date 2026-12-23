@@ -6449,11 +6449,6 @@ export const protectedSearchPoolSchema = z
   .strict();
 
 /**
- * Section for the standalone artifact library, separate from the `artifacts` agent
- * capability that renders artifacts written inside a message. Readers go through this
- * constant, so the key is spelled in one place.
- */
-/**
  * Suggested follow-up questions under the latest reply. A separate model call reads the last
  * question and answer and proposes what the reader might ask next; clicking one sends it. Off
  * until enabled, because every suggestion set is one more (billed) model call.
@@ -6483,6 +6478,11 @@ export const followUpsConfigSchema = z
 
 export type TFollowUpsConfig = z.infer<typeof followUpsConfigSchema>;
 
+/**
+ * Section for the standalone artifact library, separate from the `artifacts` agent
+ * capability that renders artifacts written inside a message. Readers go through this
+ * constant, so the key is spelled in one place.
+ */
 export const EXHIBITS_CONFIG_KEY = 'exhibits';
 
 export const exhibitsConfigSchema = z

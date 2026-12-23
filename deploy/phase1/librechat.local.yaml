@@ -148,6 +148,9 @@ modelSpecs:
       iconURL: '/assets/specs/writer.svg'
       showIconInMenu: true
       showIconInHeader: true
+      # Long text (a draft, a section) opens as a document in the panel beside the chat,
+      # where it can be read, copied and edited while the conversation goes on.
+      artifacts: true
       conversation_starters:
         - 'می‌خواهم یک مقاله علمی بنویسم؛ ساختار پیشنهادی بده.'
         - 'این پاراگراف را با نثر علمی فارسی بازنویسی کن.'

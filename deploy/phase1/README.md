@@ -167,6 +167,44 @@ docker compose exec scholar wget -qO- "https://api.openalex.org/works?search=sol
 docker compose pull && docker compose up -d
 ```
 
+## نوشتن مقاله کنار چت
+
+در حالت «نگارش مقاله»، متن بلند (پیش‌نویس، یک بخش از مقاله) در پنل کنار چت به شکل سند باز می‌شود. آن‌جا می‌شود متن را خواند، کپی کرد و ویرایش کرد و هم‌زمان گفتگو را ادامه داد. این بخش به تنظیم دیگری نیاز ندارد. مدل آزمایشی ۱.۵B همیشه قالب سند را رعایت نمی‌کند. با مدل قوی‌تر سرور اروپا نتیجه بهتر است.
+
+### کتابخانه سندها (اختیاری)
+
+کتابخانه، سندها را با تاریخچه نسخه‌ها نگه می‌دارد و عاملی (agent) که ابزار کتابخانه را دارد، سند را می‌سازد و بخش‌به‌بخش ویرایش می‌کند. محتوای سندها را کاربر یا مدل نوشته، پس از نشانی دیگری جز نشانی چت نمایش داده می‌شود. برای روشن‌کردنش:
+
+۱. در Cloudflare یک رکورد `A` با نام `art` به IP سرور (`185.8.175.222`) بسازید، با ابر نارنجی.
+
+۲. در `/etc/nginx/sites-available/librechat` در هر دو خط `server_name` بعد از `chat.iransolarpv.ir` بنویسید `art.iransolarpv.ir`. اگر از certbot استفاده می‌کنید، گواهی را برای هر دو نام بگیرید (`certbot --nginx -d chat.iransolarpv.ir -d art.iransolarpv.ir`). بعد:
+
+```bash
+nginx -t && systemctl reload nginx
+```
+
+۳. در `librechat.local.yaml` این بخش را اضافه کنید، و زیر `endpoints:` (هم‌سطح `custom:`) بخش `agents:` را:
+
+```yaml
+exhibits:
+  enabled: true
+  origin:
+    url: 'https://art.iransolarpv.ir'
+```
+
+```yaml
+  agents:
+    capabilities: [deferred_tools, execute_code, file_search, web_search, artifacts, subagents, actions, context, skills, memory, ask_user_question, tools, ocr, artifact_tools]
+```
+
+۴. سرویس را دوباره راه بیندازید:
+
+```bash
+docker compose restart api
+```
+
+۵. در سازنده عامل (Agent Builder)، برای عامل نویسنده ابزار کتابخانه سند را روشن و ذخیره کنید. کار با ابزارها برای مدل ۱.۵B سخت است، پس این بخش بیشتر برای سرور اروپا با مدل قوی‌تر است.
+
 ## قدم‌های بعدی
 
 - OCR و آزمایش کیفیت پردازش اسناد
