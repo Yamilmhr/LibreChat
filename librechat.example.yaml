@@ -436,6 +436,12 @@ interface:
   # Allow the artifacts pane to be moved into its own browser window
   # (desktop only; the mobile sheet is unaffected). Default: true.
   artifactUndocking: true
+  # Save documents, answers and conversations as Word files, with right-to-left text and
+  # LaTeX as Word equations. `true` uses Times New Roman and B Nazanin; an object names other
+  # fonts, which the reader's computer must have. Default: false.
+  # wordExport:
+  #   font: 'Times New Roman'
+  #   rtlFont: 'B Nazanin'
   # Continue a subagent's thread as a chat in the side panel, beside the conversation,
   # instead of navigating to the new chat. Default: true.
   sideChat: true

@@ -243,6 +243,7 @@ const Toolbar: NamedExoticComponent<MessageToolbarProps> = memo(function Toolbar
     useIsCompactionCovered = noCompaction,
     useHasPendingTurn,
     renderDeleteDialog,
+    renderMessageExport,
   } = useMessagesHost();
   const renderPlaygroundGap = usePlaygroundGap();
   const editingPlayground = useContext(PlaygroundEditingContext);
@@ -405,6 +406,10 @@ const Toolbar: NamedExoticComponent<MessageToolbarProps> = memo(function Toolbar
           isLast={isLast}
         />
       )}
+      {!isCreatedByUser &&
+        !isActiveStreamingMessage &&
+        !error &&
+        renderMessageExport?.({ message, onClose: () => setMenuOpen(false) })}
       {canDelete && (
         <ActionButton
           aria-label={localize('com_ui_delete_message')}

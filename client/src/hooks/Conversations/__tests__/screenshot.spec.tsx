@@ -16,6 +16,10 @@ jest.mock('@librechat/client', () => ({
   ...jest.requireActual('@librechat/client'),
   useToastContext: () => ({ showToast: mockShowToast }),
 }));
+jest.mock('~/hooks/Files/useWord', () => ({
+  __esModule: true,
+  default: () => ({ enabled: false, isSaving: false, save: jest.fn() }),
+}));
 jest.mock('~/hooks', () => ({ useLocalize: () => (key: string) => key }));
 jest.mock('downloadjs', () => jest.fn());
 jest.mock('html-to-image', () => ({ toCanvas: jest.fn() }));

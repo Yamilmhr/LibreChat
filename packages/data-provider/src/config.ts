@@ -4652,6 +4652,19 @@ export const interfaceSchema = z
      *  default; a deployment that cannot use popups can turn it off and keep
      *  the docked pane. */
     artifactUndocking: z.boolean().optional(),
+    /** Saving documents, answers and conversations as Word files. Off by default. `true` uses the
+     *  built-in fonts; an object names the ones an institution's template asks for. */
+    wordExport: z
+      .union([
+        z.boolean(),
+        z.object({
+          /** Latin text. Default: Times New Roman. */
+          font: z.string().trim().min(1).max(64).optional(),
+          /** Persian, Arabic and Hebrew text. Default: B Nazanin for Persian, else `font`. */
+          rtlFont: z.string().trim().min(1).max(64).optional(),
+        }),
+      ])
+      .optional(),
     /** Opening a conversation of the reader's own beside the main one: continuing a
      *  subagent's thread opens the new chat in the side panel instead of leaving
      *  the conversation. Enabled by default; false restores the navigation. */

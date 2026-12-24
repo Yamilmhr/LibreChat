@@ -632,6 +632,17 @@ describe('welcome screen heading and footer', () => {
     },
   );
 
+  it.each([undefined, false, true, { rtlFont: 'IRANSans' }])(
+    'passes the configured Word export through: %j',
+    async (wordExport) => {
+      const interfaceConfig = await loadDefaultInterface({
+        config: { interface: { wordExport } },
+        configDefaults: getConfigDefaults(),
+      });
+      expect(interfaceConfig?.wordExport).toEqual(wordExport);
+    },
+  );
+
   it('keeps the entity heading and the full footer by default', async () => {
     const interfaceConfig = await loadDefaultInterface({
       config: {},

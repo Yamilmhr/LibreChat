@@ -4,7 +4,7 @@ import exportFromJSON from 'export-from-json';
 import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Constants, EModelEndpoint, QueryKeys } from 'librechat-data-provider';
+import { Constants, ContentTypes, EModelEndpoint, QueryKeys } from 'librechat-data-provider';
 import type { TConversation, TMessage } from 'librechat-data-provider';
 import type { ReactNode } from 'react';
 import useExportConversation from '../useExportConversation';
@@ -28,6 +28,8 @@ jest.mock('@librechat/client', () => ({
   ...jest.requireActual('@librechat/client'),
   useToastContext: () => ({ showToast: mockShowToast }),
 }));
+const mockWord = { enabled: true, isSaving: false, save: jest.fn() };
+jest.mock('~/hooks/Files/useWord', () => ({ __esModule: true, default: () => mockWord }));
 jest.mock('~/hooks', () => ({ useLocalize: () => (key: string) => key }));
 jest.mock('~/hooks/ScreenshotContext', () => ({
   useScreenshot: () => ({
@@ -282,4 +284,37 @@ describe('when an export helper chunk cannot load', () => {
       expect(exportFromJSON).not.toHaveBeenCalled();
     },
   );
+});
+
+it('exports a conversation to Word without its reasoning', async () => {
+  mockGetMessages.mockResolvedValue([
+    { ...canonical, text: 'سوال من' },
+    {
+      conversationId,
+      messageId: 'reply-1',
+      parentMessageId: canonical.messageId,
+      isCreatedByUser: false,
+      sender: 'Writer',
+      text: '',
+      content: [
+        { type: ContentTypes.THINK, think: 'private reasoning' },
+        { type: ContentTypes.TEXT, text: '# پاسخ' },
+      ],
+    },
+  ]);
+  const { result } = setup('docx');
+  await act(async () => {
+    await result.current.exportConversation();
+  });
+
+  expect(mockWord.save).toHaveBeenCalledTimes(1);
+  const [name, options] = mockWord.save.mock.calls[0];
+  expect(name).toBe('protected');
+  expect(options.title).toBe('Protected chat');
+  expect(options.sections.map((section: { heading: string }) => section.heading)).toEqual([
+    'com_user_message',
+    'Writer',
+  ]);
+  expect(options.sections[1].texts[0].text).toContain('# پاسخ');
+  expect(JSON.stringify(options)).not.toContain('private reasoning');
 });

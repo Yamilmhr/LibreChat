@@ -395,8 +395,12 @@ export { default as useMessageActions } from './components/messages/useMessageAc
 export type { TMessageActions, MessageActions } from './components/messages/useMessageActions';
 export { default as useMessageHelpers } from './components/messages/useMessageHelpers';
 export type { MessageHelpers } from './components/messages/useMessageHelpers';
+export { default as MessageAction } from './components/messages/ActionButton';
 export { default as useAttachments } from './components/messages/useAttachments';
-export { useSearchResultsByTurn } from './components/messages/useSearchResultsByTurn';
+export {
+  readSearchResults,
+  useSearchResultsByTurn,
+} from './components/messages/useSearchResultsByTurn';
 export { default as ScrollToBottom } from './components/messages/ScrollToBottom';
 export {
   SubagentStatus,

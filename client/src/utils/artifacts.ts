@@ -125,6 +125,19 @@ export function getOriginalArtifactFilename(artifact: Artifact, fileKey: string)
   );
 }
 
+/** The first heading of a Markdown text, which names the file it is saved as. */
+export function getMarkdownTitle(content: string): string {
+  const markdown = content.replace(
+    /^\uFEFF?---[^\S\r\n]*\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[^\S\r\n]*(?:\r?\n|$)/,
+    '',
+  );
+  const heading = fromMarkdown(markdown, {
+    extensions: [gfm()],
+    mdastExtensions: [gfmFromMarkdown()],
+  }).children.find((node) => node.type === 'heading');
+  return heading?.type === 'heading' ? headingText(heading.children).trim() : '';
+}
+
 /** Names the downloaded bytes independently of the Sandpack preview file. */
 export function getArtifactDownloadFilename(
   artifact: Artifact,
@@ -153,17 +166,7 @@ export function getArtifactDownloadFilename(
     artifact.type !== TOOL_ARTIFACT_TYPES.PLAIN_TEXT &&
     !isPreviewOnlyArtifact(artifact.type);
   if (!title && isMarkdown) {
-    const markdown = (content ?? '').replace(
-      /^\uFEFF?---[^\S\r\n]*\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[^\S\r\n]*(?:\r?\n|$)/,
-      '',
-    );
-    const heading = fromMarkdown(markdown, {
-      extensions: [gfm()],
-      mdastExtensions: [gfmFromMarkdown()],
-    }).children.find((node) => node.type === 'heading');
-    if (heading?.type === 'heading') {
-      title = headingText(heading.children).trim();
-    }
+    title = getMarkdownTitle(content ?? '');
   }
   const extension = fallback.slice(fallback.lastIndexOf('.'));
   const hasMatchingExtension = title.toLowerCase().endsWith(extension);

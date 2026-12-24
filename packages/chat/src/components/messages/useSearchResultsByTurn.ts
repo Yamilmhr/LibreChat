@@ -33,6 +33,70 @@ function getFileSearchSources(data: FileSearchAttachmentData): FileSource[] {
   return Array.isArray(data.sources) ? data.sources : [];
 }
 
+/** The few strings a file source needs, so an app with its own typed keys can pass its localizer. */
+type LocalizeSource = (
+  key: 'com_file_unknown' | 'com_file_pages',
+  options?: { pages: string },
+) => string;
+
+/**
+ * Maps turn numbers to the web search and agent file search results a message carries, outside
+ * React, for a caller that reads many messages at once.
+ */
+export function readSearchResults(
+  attachments: TAttachment[] | undefined,
+  localize: LocalizeSource,
+): { [key: string]: SearchResultData } {
+  const turnMap: { [key: string]: SearchResultData } = {};
+  let agentFileSearchTurn = 0;
+
+  attachments?.forEach((attachment) => {
+    // Handle web search attachments (existing functionality)
+    if (attachment.type === Tools.web_search && attachment[Tools.web_search]) {
+      const searchData = attachment[Tools.web_search];
+      if (searchData && typeof searchData.turn === 'number') {
+        turnMap[searchData.turn.toString()] = searchData;
+      }
+    }
+
+    // Handle agent file search attachments (following web search pattern)
+    if (attachment.type === Tools.file_search && attachment[Tools.file_search]) {
+      const sources = getFileSearchSources(attachment[Tools.file_search]);
+
+      // Convert agent file sources to SearchResultData format
+      const agentSearchData: SearchResultData = {
+        turn: agentFileSearchTurn,
+        organic: [], // Agent file search doesn't have organic web results
+        topStories: [], // No top stories for file search
+        images: [], // No images for file search
+        references: sources.map(
+          (source): FileReference => ({
+            title: source.fileName || localize('com_file_unknown'),
+            link: `#file-${source.fileId}`, // Create a pseudo-link for file references
+            attribution: source.fileName || localize('com_file_unknown'), // Show filename in inline display
+            snippet:
+              source.pages && source.pages.length > 0
+                ? localize('com_file_pages', { pages: source.pages.join(', ') })
+                : '', // Only page numbers for hover
+            type: 'file',
+            // Store additional agent-specific data as properties on the reference
+            fileId: source.fileId,
+            fileName: source.fileName,
+            pages: source.pages || [],
+            pageRelevance: source.pageRelevance || {},
+            metadata: source.metadata,
+          }),
+        ),
+      };
+
+      turnMap[agentFileSearchTurn.toString()] = agentSearchData;
+      agentFileSearchTurn++;
+    }
+  });
+
+  return turnMap;
+}
+
 /**
  * Hook that creates a map of turn numbers to SearchResultData from web search and agent file search attachments
  * @param attachments Array of attachment metadata
@@ -42,56 +106,5 @@ export function useSearchResultsByTurn(attachments?: TAttachment[]): {
   [key: string]: SearchResultData;
 } {
   const localize = useLocalize();
-  const searchResultsByTurn = useMemo(() => {
-    const turnMap: { [key: string]: SearchResultData } = {};
-    let agentFileSearchTurn = 0;
-
-    attachments?.forEach((attachment) => {
-      // Handle web search attachments (existing functionality)
-      if (attachment.type === Tools.web_search && attachment[Tools.web_search]) {
-        const searchData = attachment[Tools.web_search];
-        if (searchData && typeof searchData.turn === 'number') {
-          turnMap[searchData.turn.toString()] = searchData;
-        }
-      }
-
-      // Handle agent file search attachments (following web search pattern)
-      if (attachment.type === Tools.file_search && attachment[Tools.file_search]) {
-        const sources = getFileSearchSources(attachment[Tools.file_search]);
-
-        // Convert agent file sources to SearchResultData format
-        const agentSearchData: SearchResultData = {
-          turn: agentFileSearchTurn,
-          organic: [], // Agent file search doesn't have organic web results
-          topStories: [], // No top stories for file search
-          images: [], // No images for file search
-          references: sources.map(
-            (source): FileReference => ({
-              title: source.fileName || localize('com_file_unknown'),
-              link: `#file-${source.fileId}`, // Create a pseudo-link for file references
-              attribution: source.fileName || localize('com_file_unknown'), // Show filename in inline display
-              snippet:
-                source.pages && source.pages.length > 0
-                  ? localize('com_file_pages', { pages: source.pages.join(', ') })
-                  : '', // Only page numbers for hover
-              type: 'file',
-              // Store additional agent-specific data as properties on the reference
-              fileId: source.fileId,
-              fileName: source.fileName,
-              pages: source.pages || [],
-              pageRelevance: source.pageRelevance || {},
-              metadata: source.metadata,
-            }),
-          ),
-        };
-
-        turnMap[agentFileSearchTurn.toString()] = agentSearchData;
-        agentFileSearchTurn++;
-      }
-    });
-
-    return turnMap;
-  }, [attachments, localize]);
-
-  return searchResultsByTurn;
+  return useMemo(() => readSearchResults(attachments, localize), [attachments, localize]);
 }

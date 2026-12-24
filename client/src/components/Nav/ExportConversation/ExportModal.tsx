@@ -12,6 +12,9 @@ import {
 import type { TConversation } from 'librechat-data-provider';
 import { useLocalize, useExportConversation } from '~/hooks';
 import { normalizeExportFilename } from '~/utils';
+import useWord from '~/hooks/Files/useWord';
+
+const WORD_OPTION = { value: 'docx', label: 'Word (.docx)' };
 
 const TYPE_OPTIONS = [
   { value: 'markdown', label: 'markdown (.md)' },
@@ -22,6 +25,9 @@ const TYPE_OPTIONS = [
 ];
 
 const DEFAULT_TYPE = 'markdown';
+
+const supportsOptions = (type: string) =>
+  type !== 'csv' && type !== 'screenshot' && type !== 'docx';
 
 export default function ExportModal({
   open,
@@ -37,6 +43,7 @@ export default function ExportModal({
   children?: React.ReactNode;
 }) {
   const localize = useLocalize();
+  const { enabled: canExportWord } = useWord();
 
   const [filename, setFileName] = useState('');
   const [type, setType] = useState<string>(DEFAULT_TYPE);
@@ -61,16 +68,20 @@ export default function ExportModal({
 
   const handleTypeChange = useCallback((newType: string) => {
     const branches = newType === 'json' || newType === 'csv';
-    const options = newType !== 'csv' && newType !== 'screenshot';
     setExportBranches(branches);
-    setIncludeOptions(options);
+    setIncludeOptions(supportsOptions(newType));
     setType(newType);
   }, []);
 
   const exportBranchesSupport = useMemo(() => type === 'json' || type === 'csv', [type]);
-  const exportOptionsSupport = useMemo(() => type !== 'csv' && type !== 'screenshot', [type]);
+  const exportOptionsSupport = supportsOptions(type);
 
-  const { exportConversation } = useExportConversation({
+  const options = useMemo(
+    () => (canExportWord ? [WORD_OPTION, ...TYPE_OPTIONS] : TYPE_OPTIONS),
+    [canExportWord],
+  );
+
+  const { exportConversation, isExporting } = useExportConversation({
     conversation,
     filename: normalizeExportFilename(filenamify(filename)),
     type,
@@ -106,7 +117,7 @@ export default function ExportModal({
                 <Dropdown
                   value={type}
                   onChange={handleTypeChange}
-                  options={TYPE_OPTIONS}
+                  options={options}
                   sizeClasses="z-50"
                   className="z-50"
                   portal={false}
@@ -189,7 +200,12 @@ export default function ExportModal({
         }
         buttons={
           <>
-            <Button onClick={exportConversation} variant="submit">
+            <Button
+              onClick={exportConversation}
+              variant="submit"
+              disabled={isExporting}
+              aria-busy={isExporting || undefined}
+            >
               {localize('com_endpoint_export')}
             </Button>
           </>

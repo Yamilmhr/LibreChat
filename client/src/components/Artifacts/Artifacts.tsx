@@ -688,7 +688,7 @@ export default function Artifacts() {
                   portalElement={overlayPortal}
                 />
               ) : (
-                <DownloadArtifact artifact={currentArtifact} />
+                <DownloadArtifact artifact={currentArtifact} portalElement={overlayPortal} />
               )}
               {/* A capability that turns off while the pane is out there must
                   not take away the only way back, so an undocked pane always

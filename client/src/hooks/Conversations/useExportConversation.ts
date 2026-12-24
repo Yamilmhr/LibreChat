@@ -2,6 +2,8 @@ import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useToastContext } from '@librechat/client';
 import { useQueryClient } from '@tanstack/react-query';
+import { readSearchResults } from '@librechat/chat/components';
+import { buildClipboardContent, getMessageClipboardSource } from '@librechat/chat';
 import {
   buildTree,
   isRetiredEndpoint,
@@ -10,6 +12,7 @@ import {
   QueryKeys,
 } from 'librechat-data-provider';
 import type { TConversation, TMessage, TPreset } from 'librechat-data-provider';
+import type { WordSection } from '~/utils/word/document';
 import {
   ScreenshotLimitError,
   ScreenshotTargetError,
@@ -20,6 +23,7 @@ import { isUnacknowledgedUserMessage } from '~/utils/messages';
 import { importWithRecovery } from '~/lib/assets/lazy';
 import { NotificationSeverity } from '~/common';
 import { formatMessageText } from './format';
+import useWord from '~/hooks/Files/useWord';
 import { cleanupPreset } from '~/utils';
 import { useLocalize } from '~/hooks';
 
@@ -94,6 +98,7 @@ export default function useExportConversation({
   const { captureScreenshot, screenshotTargetRef } = useScreenshot();
   const buildMessageTree = useBuildMessageTree();
   const localize = useLocalize();
+  const { save: saveWord, isSaving } = useWord();
 
   const { conversationId: paramId } = useParams();
 
@@ -301,6 +306,35 @@ export default function useExportConversation({
     });
   };
 
+  /** What was said, without the reasoning and tool traffic the text formats keep. */
+  const exportWord = async () => {
+    const tree = await buildMessageTree({
+      messageId: conversation?.conversationId,
+      message: null,
+      messages: await getMessageTree(),
+      branches: false,
+      recursive: false,
+    });
+    const sections: WordSection[] = [];
+    for (const message of Array.isArray(tree) ? tree : [tree]) {
+      const texts = buildClipboardContent({
+        ...getMessageClipboardSource(message as TMessage),
+        searchResults: readSearchResults(message?.attachments, localize),
+        resources: true,
+      });
+      if (texts.length > 0) {
+        const sender = message?.isCreatedByUser ? localize('com_user_message') : message?.sender;
+        sections.push({ heading: sender || localize('com_ui_assistant'), texts });
+      }
+    }
+    await saveWord(filename, {
+      title: conversation?.title ?? filename,
+      sections,
+      variant: 'full',
+      latex: true,
+    });
+  };
+
   const exportText = async () => {
     let data =
       'Conversation\n' +
@@ -397,6 +431,8 @@ export default function useExportConversation({
     try {
       if (type === 'json') {
         await exportJSON();
+      } else if (type === 'docx') {
+        await exportWord();
       } else if (type == 'text') {
         await exportText();
       } else if (type == 'markdown') {
@@ -415,5 +451,5 @@ export default function useExportConversation({
     }
   };
 
-  return { exportConversation };
+  return { exportConversation, isExporting: isSaving };
 }

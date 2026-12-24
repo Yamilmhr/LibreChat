@@ -29,6 +29,9 @@ jest.mock('~/Providers/EditorContext', () => ({
 }));
 
 const mockShowToast = jest.fn();
+const mockWord = { enabled: false, isSaving: false, save: jest.fn() };
+
+jest.mock('~/hooks/Files/useWord', () => ({ __esModule: true, default: () => mockWord }));
 
 /* MorphIcon renders a single morphing <svg> with no per-icon class, so map
  * the lucide icon data it was handed back to a stable name instead. */
@@ -533,5 +536,82 @@ describe('DownloadArtifact', () => {
     });
     expect(mockFileDownload).toHaveBeenCalledTimes(1);
     expect(createObjectURL).not.toHaveBeenCalled();
+  });
+});
+
+describe('DownloadArtifact with Word export', () => {
+  const article: Artifact = {
+    id: 'article-1',
+    lastUpdateTime: 0,
+    type: TOOL_ARTIFACT_TYPES.MARKDOWN,
+    title: 'مقاله خورشیدی',
+    content: '# عنوان',
+  };
+
+  beforeEach(() => {
+    mockWord.enabled = true;
+    mockWord.isSaving = false;
+    mockWord.save.mockReset().mockResolvedValue(true);
+    mockCurrentCode = undefined;
+    mockCodeArtifactId = undefined;
+  });
+  afterEach(() => {
+    mockWord.enabled = false;
+    mockWord.isSaving = false;
+  });
+
+  const open = async () => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'com_ui_download_artifact' }));
+    });
+  };
+
+  it('offers Word next to the Markdown file and saves the document under its title', async () => {
+    render(<DownloadArtifact artifact={article} />);
+    await open();
+    expect(screen.getByRole('menuitem', { name: 'com_ui_download_markdown' })).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'com_ui_download_word' }));
+    });
+    expect(mockWord.save).toHaveBeenCalledWith('مقاله خورشیدی', {
+      sections: [{ texts: [{ text: '# عنوان' }] }],
+      latex: true,
+    });
+  });
+
+  it('saves the edited text rather than the version the model wrote', async () => {
+    mockCurrentCode = '# Edited';
+    mockCodeArtifactId = article.id;
+    render(<DownloadArtifact artifact={article} />);
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'com_ui_download_word' }));
+    });
+    expect(mockWord.save.mock.calls[0][1].sections).toEqual([{ texts: [{ text: '# Edited' }] }]);
+  });
+
+  it('announces the file being prepared', () => {
+    mockWord.isSaving = true;
+    render(<DownloadArtifact artifact={article} />);
+    expect(screen.getByRole('status')).toHaveTextContent('com_ui_word_preparing');
+    expect(screen.getByRole('button', { name: 'com_ui_download_artifact' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+  });
+
+  it('keeps the single download button for artifacts that are not written documents', () => {
+    render(<DownloadArtifact artifact={htmlArtifact} />);
+    expect(screen.getByRole('button', { name: 'com_ui_download_artifact' })).not.toHaveAttribute(
+      'aria-haspopup',
+    );
+  });
+
+  it('keeps the single download button while the deployment has Word export off', () => {
+    mockWord.enabled = false;
+    render(<DownloadArtifact artifact={article} />);
+    expect(screen.getByRole('button', { name: 'com_ui_download_artifact' })).not.toHaveAttribute(
+      'aria-haspopup',
+    );
   });
 });

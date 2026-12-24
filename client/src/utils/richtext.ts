@@ -55,7 +55,7 @@ export type RichTextMode = {
 const applySuperSub = supersub() as (tree: Root, file?: unknown, next?: unknown) => void;
 
 /** `remark-supersub` produces these outside of mdast's own node set. */
-type SuperSubNode = {
+export type SuperSubNode = {
   type: 'superscript' | 'subscript';
   children: SerializableNode[];
 };
@@ -65,7 +65,7 @@ type McpResourceNode = {
   type: 'mcp-ui-resource' | 'mcp-ui-carousel';
 };
 
-type SerializableNode = RootContent | SuperSubNode | McpResourceNode;
+export type SerializableNode = RootContent | SuperSubNode | McpResourceNode;
 
 const MONOSPACE = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
 
@@ -92,10 +92,10 @@ const EMPTY_RESERVED: ReadonlySet<string> = new Set();
  * `artifactPlugin` swaps this directive for a button showing the artifact's
  * title, so the implementation inside it is never on screen to be copied.
  */
-const ARTIFACT_DIRECTIVE = 'artifact';
+export const ARTIFACT_DIRECTIVE = 'artifact';
 
 /** `Artifact`'s own fallback when a directive carries no title. */
-const ARTIFACT_DEFAULT_TITLE = 'untitled';
+export const ARTIFACT_DEFAULT_TITLE = 'untitled';
 
 const HTML_ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -104,13 +104,15 @@ const HTML_ESCAPES: Record<string, string> = {
   '"': '&quot;',
 };
 
-type SerializeContext = {
-  userId?: string;
+/** What a reference-style link, a citation marker or a footnote needs from the rest of the text. */
+export type ReferenceContext = {
   definitions: Map<string, Definition>;
   /** Footnote label to its displayed number, in the order references appear. */
   footnotes: Map<string, number>;
   reserved: ReadonlySet<string>;
 };
+
+type SerializeContext = ReferenceContext & { userId?: string };
 
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"]/g, (character) => HTML_ESCAPES[character]);
@@ -191,8 +193,12 @@ function generatedFileUrl(url: string, userId: string | undefined): string {
   return filepath.startsWith('files/') ? `${base}/${filepath}` : `${base}/files/${filepath}`;
 }
 
+/** Where a link in a message points once it leaves the page, or '' for a URL that is not kept. */
+export const linkUrl = (url: string, userId?: string): string =>
+  resolveUrl(generatedFileUrl(url, userId));
+
 const anchor = (url: string, children: string, userId: string | undefined): string => {
-  const resolved = resolveUrl(generatedFileUrl(url, userId));
+  const resolved = linkUrl(url, userId);
   return resolved.length > 0 ? `<a href="${escapeHtml(resolved)}">${children}</a>` : children;
 };
 
@@ -202,9 +208,12 @@ const anchor = (url: string, children: string, userId: string | undefined): stri
  */
 const IMAGE_ROOT = '/images/';
 
+/** Where an image in a message is served from, or '' for a URL that is not kept. */
+export const imageUrl = (url: string): string =>
+  resolveUrl(url.startsWith(IMAGE_ROOT) ? `${apiBaseUrl()}${url}` : url);
+
 const image = (url: string, alt: string): string => {
-  const rooted = url.startsWith(IMAGE_ROOT) ? `${apiBaseUrl()}${url}` : url;
-  const resolved = resolveUrl(rooted);
+  const resolved = imageUrl(url);
   return resolved.length > 0
     ? `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(alt)}" />`
     : escapeHtml(alt);
@@ -216,7 +225,10 @@ const image = (url: string, alt: string): string => {
  * order their references appear, so both are collected before any node is
  * serialized.
  */
-function collectContext(nodes: readonly SerializableNode[], context: SerializeContext): void {
+export function collectContext(
+  nodes: readonly SerializableNode[],
+  context: ReferenceContext,
+): void {
   for (const node of nodes) {
     if (node.type === 'definition') {
       /** CommonMark gives precedence to the first definition of a label. */
@@ -240,7 +252,10 @@ type Reference = {
   referenceType: 'shortcut' | 'collapsed' | 'full';
 };
 
-const resolveReference = (node: Reference, context: SerializeContext): Definition | undefined =>
+export const resolveReference = (
+  node: Reference,
+  context: ReferenceContext,
+): Definition | undefined =>
   context.reserved.has(node.identifier) ? undefined : context.definitions.get(node.identifier);
 
 /**
@@ -403,20 +418,15 @@ function serializeChildren(nodes: readonly SerializableNode[], context: Serializ
 }
 
 /**
- * Convert message markdown into the semantic, inline-styled HTML that goes on
- * the clipboard as `text/html`. Paste targets that ignore Markdown (Teams,
- * Outlook, Word) strip stylesheets, so every visual cue has to be inline.
- *
- * Parsing mirrors the message renderers: the same currency-safe single-dollar
- * math extension, the same `micromark-extension-math` with `singleDollarTextMath`
- * off so currency such as `$5 to $10` stays currency, then the same
- * `remarkApproxTilde` and `remark-supersub` transforms they apply to the parsed
- * tree.
+ * Parses text the way the message renderers do: the same currency-safe single-dollar math
+ * extension, the same `micromark-extension-math` with `singleDollarTextMath` off so currency such
+ * as `$5 to $10` stays currency, then the same `remarkApproxTilde` and `remark-supersub`
+ * transforms they apply to the parsed tree. Shared by every format a message is saved or pasted in.
  */
-export function markdownToHtml(
+export function parseMarkdown(
   markdown: string,
-  mode: RichTextMode = { variant: 'full', latex: false },
-): string {
+  mode: Pick<RichTextMode, 'variant' | 'latex'>,
+): SerializableNode[] {
   const extensions: MicromarkExtension[] = [gfm(), math({ singleDollarTextMath: false })];
   if (mode.variant === 'full') {
     extensions.push(directive(), artifactDirective());
@@ -435,8 +445,19 @@ export function markdownToHtml(
   if (mode.variant === 'full') {
     remarkResources()(tree);
   }
+  return tree.children as SerializableNode[];
+}
 
-  const children = tree.children as SerializableNode[];
+/**
+ * Convert message markdown into the semantic, inline-styled HTML that goes on
+ * the clipboard as `text/html`. Paste targets that ignore Markdown (Teams,
+ * Outlook, Word) strip stylesheets, so every visual cue has to be inline.
+ */
+export function markdownToHtml(
+  markdown: string,
+  mode: RichTextMode = { variant: 'full', latex: false },
+): string {
+  const children = parseMarkdown(markdown, mode);
   const context: SerializeContext = {
     userId: mode.userId,
     definitions: new Map(),

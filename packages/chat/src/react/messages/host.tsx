@@ -193,13 +193,6 @@ export type MessageAudioProps = {
   renderButton?: (props: MessageAudioButtonProps) => ReactNode;
 };
 
-/**
- * A model response's usage control, rendered with the host's config and accounting data.
- *
- * `message` names the response and carries the usage recorded for it. The control is rendered
- * again when either changes, not for each frame of the response's text, so the rest of the
- * object may be a frame behind.
- */
 /** What the follow-up slot receives: the finished reply the thread ends on. */
 export type FollowUpsSlotProps = {
   conversationId: string;
@@ -210,6 +203,20 @@ export type FollowUpsSlotProps = {
   fullWidth: boolean;
 };
 
+/** What the export slot receives: the finished response whose menu it is drawn in. */
+export type MessageExportProps = {
+  message: TMessage;
+  /** Closes the menu the control sits in. */
+  onClose: () => void;
+};
+
+/**
+ * A model response's usage control, rendered with the host's config and accounting data.
+ *
+ * `message` names the response and carries the usage recorded for it. The control is rendered
+ * again when either changes, not for each frame of the response's text, so the rest of the
+ * object may be a frame behind.
+ */
 export type MessageUsageProps = {
   children?: ReactNode;
   message: TMessage;
@@ -253,6 +260,8 @@ export interface MessagesHost {
   /** Renders the app's read-aloud control, or `null` while read-aloud is off. */
   renderMessageAudio: (props: MessageAudioProps) => ReactNode;
   renderMessageUsage?: (props: MessageUsageProps) => ReactNode;
+  /** A row of a response's overflow menu that saves it as a file; none where the app offers none. */
+  renderMessageExport?: (props: MessageExportProps) => ReactNode;
   /** Suggested next questions under the thread's latest reply; none where the app offers none. */
   renderFollowUps?: (props: FollowUpsSlotProps) => ReactNode;
   /** The element the app's conversation screenshot captures; none outside a screenshot provider. */

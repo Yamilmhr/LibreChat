@@ -37,6 +37,8 @@ interface:
   presets: true
   bookmarks: true
   multiConvo: true
+  # Word download on documents, answers and chats. Fonts: see wordExport in librechat.example.yaml.
+  wordExport: true
   # Marketplace: ready-made agents and prompts users can install (starter/ loads the first ones).
   marketplace:
     use: true

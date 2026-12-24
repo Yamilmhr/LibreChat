@@ -231,6 +231,7 @@ export type {
   MessageIconProps,
   MessageAudioProps,
   MessageUsageProps,
+  MessageExportProps,
   FollowUpsSlotProps,
   MessageAudioButtonProps,
   MessageSlotProps,

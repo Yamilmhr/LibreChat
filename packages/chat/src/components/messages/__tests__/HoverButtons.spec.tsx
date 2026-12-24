@@ -6,7 +6,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { coveredByCompaction, EModelEndpoint } from 'librechat-data-provider';
 import type { TConversation, TMessage } from 'librechat-data-provider';
 import type { PropsWithChildren } from 'react';
-import type { MessageAudioProps, MessagesHost } from '../../../react/messages/host';
+import type {
+  MessageAudioProps,
+  MessageExportProps,
+  MessagesHost,
+} from '../../../react/messages/host';
 import type { ChatContract } from '../../../react/chat/contract';
 import {
   MessagesHostProvider,
@@ -17,6 +21,7 @@ import { createMessagesHost } from '../../../__fixtures__/messagesHost';
 import { ChatContext } from '../../../react/chat/context';
 import { initEnglish } from '../../../__fixtures__/i18n';
 import HoverButtons from '../HoverButtons';
+import ActionButton from '../ActionButton';
 
 beforeAll(async () => {
   await initEnglish();
@@ -333,6 +338,32 @@ describe('HoverButtons', () => {
     openOptions();
     expect(screen.getByText('Turn details')).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Delete message' })).toBeNull();
+  });
+
+  it('offers the host export on a finished answer and lets it close the menu', () => {
+    const renderMessageExport = jest.fn(({ onClose }: MessageExportProps) => (
+      <ActionButton aria-label="Save as a file" onClick={onClose} />
+    ));
+    renderButtons({ renderMessageExport, renderDeleteDialog: () => null });
+    openOptions();
+    const row = screen.getByRole('menuitem', { name: 'Save as a file' });
+    expect(renderMessageExport).toHaveBeenCalledWith(expect.objectContaining({ message: answer }));
+    fireEvent.click(row);
+    expect(screen.queryByRole('menuitem', { name: 'Save as a file' })).toBeNull();
+  });
+
+  it.each([
+    ['a user message', question, false],
+    ['an answer still being written', answer, true],
+    ['a failed answer', { ...answer, error: true } as TMessage, false],
+  ])('does not offer the host export on %s', (_name, message, isSubmitting) => {
+    const renderMessageExport = jest.fn(() => null);
+    renderButtons({ renderMessageExport }, isSubmitting, false, message);
+    const options = screen.queryByRole('button', { name: 'More options' });
+    if (options) {
+      fireEvent.click(options);
+    }
+    expect(renderMessageExport).not.toHaveBeenCalled();
   });
 
   it('does not offer provider usage on a user message', () => {
