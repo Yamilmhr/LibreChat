@@ -10,6 +10,7 @@ import {
   Trash,
   Upload,
   Archive,
+  CopyPlus,
   Ellipsis,
   PanelRight,
   ArchiveRestore,
@@ -23,7 +24,7 @@ import DeleteButton from './DeleteButton';
 import ExportItem from './ExportItem';
 import { useLocalize } from '~/hooks';
 
-const IDLE: ConvoMenuLoading = { pin: false, archive: false, delete: false };
+const IDLE: ConvoMenuLoading = { pin: false, archive: false, delete: false, duplicate: false };
 
 /** The overflow menu and the shift-held quick action show the same archive control in two
  *  sizes, and must never disagree about which direction it moves the conversation. */
@@ -102,6 +103,7 @@ function ConvoOptions({
   const isArchiveLoading = loading.archive;
   const isPinLoading = loading.pin;
   const isDeleteLoading = loading.delete;
+  const isDuplicateLoading = loading.duplicate;
 
   const deleteHandler = useCallback(() => setShowDeleteDialog(true), []);
   const handleInstantDelete = useCallback(
@@ -112,6 +114,7 @@ function ConvoOptions({
   const handlePinClick = useCallback(() => handlersRef.current?.pin(), []);
   const handleOpenBesideClick = useCallback(() => handlersRef.current?.openBeside(), []);
   const canOpenBeside = useAtomValue(sideChatAvailableAtom);
+  const handleDuplicateClick = useCallback(() => handlersRef.current?.duplicate(), []);
   const handleMarkUnreadClick = useCallback(() => handlersRef.current?.markUnread(), []);
   const controller = armed ? (
     <ConvoMenuController
@@ -160,6 +163,18 @@ function ConvoOptions({
         icon: <Pen className="icon-sm text-text-primary me-2" aria-hidden="true" />,
       },
       {
+        label: localize('com_ui_duplicate'),
+        onClick: handleDuplicateClick,
+        /* One copy per ask: the menu can be opened again before the first one is made. */
+        disabled: isDuplicateLoading,
+        show: conversationId != null,
+        icon: isDuplicateLoading ? (
+          <Spinner className="me-2 size-4" />
+        ) : (
+          <CopyPlus className="icon-sm text-text-primary me-2" aria-hidden="true" />
+        ),
+      },
+      {
         label: localize('com_endpoint_export'),
         onClick: () => setExporting(true),
         show: conversationId != null,
@@ -200,6 +215,8 @@ function ConvoOptions({
       isArchiveLoading,
       isArchived,
       handlePinClick,
+      isDuplicateLoading,
+      handleDuplicateClick,
       handleMarkUnreadClick,
       handleArchiveClick,
       handleOpenBesideClick,

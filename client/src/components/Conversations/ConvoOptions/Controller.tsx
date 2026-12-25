@@ -12,18 +12,21 @@ import {
   useArchiveConvoMutation,
   usePinConversationMutation,
   useMarkConversationUnreadMutation,
+  useDuplicateConversationMutation,
 } from '~/data-provider';
 import { applyDraftApproval, fetchConversationRecord } from '~/utils/draftApproval';
 import useOpenConversationId from '~/hooks/Conversations/useOpenConversationId';
 import { runPlaygroundAction } from '~/components/Chat/Playground/state';
+import { useLocalize, useNavigateToConvo, useNewConvo } from '~/hooks';
+import { leaveGuardAtom } from '~/components/Workspace/Page/guard';
 import { useChatContext, useLiveAnnouncer } from '~/Providers';
-import { useLocalize, useNewConvo } from '~/hooks';
 import { NotificationSeverity } from '~/common';
 
 export type ConvoMenuHandlers = {
   openBeside: () => void;
   pin: () => void;
   markUnread: () => void;
+  duplicate: () => void;
   archive: (e?: MouseEvent) => void;
   instantDelete: (e: MouseEvent) => void;
 };
@@ -32,6 +35,7 @@ export type ConvoMenuLoading = {
   pin: boolean;
   archive: boolean;
   delete: boolean;
+  duplicate: boolean;
 };
 
 /**
@@ -75,6 +79,11 @@ function ConvoMenuController({
      open when the menu item was pressed. */
   const getOpenConversationId = useOpenConversationId();
   const { newConversation } = useNewConvo();
+  const { navigateToConvo } = useNavigateToConvo();
+  const store = useStore();
+  /** Read when a request lands, which can be after this row was drawn again. */
+  const leaveSidebar = useRef(toggleNav);
+  leaveSidebar.current = toggleNav;
 
   const archiveConvoMutation = useArchiveConvoMutation();
   const pinConvoMutation = usePinConversationMutation();
@@ -101,6 +110,45 @@ function ConvoMenuController({
       });
     },
   });
+
+  /** The chat on screen when the copy was asked for, to tell whether the reader is still there. */
+  const askedFrom = useRef<string | null | undefined>(null);
+  const duplicateMutation = useDuplicateConversationMutation({
+    onSuccess: ({ conversation }) => {
+      showToast({ message: localize('com_ui_duplication_success'), status: 'success' });
+      if (getOpenConversationId() !== askedFrom.current) {
+        return;
+      }
+      /** Opened the way the row opens its own chat, asking first where unsaved edits would go. */
+      const open = () => {
+        const go = () => navigateToConvo(conversation, { currentConvoId: getOpenConversationId() });
+        if (leaveSidebar.current) {
+          leaveSidebar.current(go);
+        } else {
+          go();
+        }
+      };
+      const guard = store.get(leaveGuardAtom);
+      if (guard) {
+        guard(open);
+      } else {
+        run(open);
+      }
+    },
+    onError: () => {
+      showToast({ message: localize('com_ui_duplication_error'), status: 'error' });
+    },
+  });
+  const { mutate: requestCopy, isLoading: duplicateLoading } = duplicateMutation;
+
+  const duplicate = useCallback(() => {
+    if (!conversationId || duplicateLoading) {
+      return;
+    }
+    askedFrom.current = getOpenConversationId();
+    showToast({ message: localize('com_ui_duplication_processing'), status: 'info' });
+    requestCopy({ conversationId });
+  }, [conversationId, duplicateLoading, getOpenConversationId, requestCopy, showToast, localize]);
 
   const instantDelete = useCallback(
     (e: MouseEvent) => {
@@ -217,11 +265,7 @@ function ConvoMenuController({
    * Opens the conversation beside the chat on screen. A side chat builds its turns from the
    * conversation's full record, which a sidebar row does not hold, so the record is read first.
    */
-  const store = useStore();
   const setSideChat = useSetAtom(sideChatAtom);
-  /** Called when the record lands, which can be after this row was drawn again. */
-  const leaveSidebar = useRef(toggleNav);
-  leaveSidebar.current = toggleNav;
   const openBeside = useCallback(() => {
     const convoId = conversationId ?? '';
     if (!convoId) {
@@ -308,14 +352,19 @@ function ConvoMenuController({
       );
   }, [conversationId, queryClient, setIsPopoverActive, setSideChat, showToast, localize, store]);
 
-  handlersRef.current = { openBeside, pin, markUnread, archive, instantDelete };
+  handlersRef.current = { openBeside, pin, markUnread, duplicate, archive, instantDelete };
 
   const pinLoading = pinConvoMutation.isLoading;
   const archiveLoading = archiveConvoMutation.isLoading;
   const deleteLoading = deleteMutation.isLoading;
   useLayoutEffect(() => {
-    onLoadingChange({ pin: pinLoading, archive: archiveLoading, delete: deleteLoading });
-  }, [onLoadingChange, pinLoading, archiveLoading, deleteLoading]);
+    onLoadingChange({
+      pin: pinLoading,
+      archive: archiveLoading,
+      delete: deleteLoading,
+      duplicate: duplicateLoading,
+    });
+  }, [onLoadingChange, pinLoading, archiveLoading, deleteLoading, duplicateLoading]);
 
   return null;
 }
