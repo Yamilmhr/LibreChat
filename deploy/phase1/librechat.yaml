@@ -37,6 +37,14 @@ interface:
   multiConvo: true
   # Word download on documents, answers and chats. Fonts: see wordExport in librechat.example.yaml.
   wordExport: true
+  # Keeps the tool servers button in the message box from the start, so paper search is one click
+  # away. It seeds each user's bar once; their own choice wins afterwards.
+  defaultPinnedTools: ['scholar']
+  # Marketplace: ready-made agents and prompts users can install (starter/ loads the first ones).
+  # This is who may use it; the top-level `marketplace` below switches the feature on.
+  marketplace:
+    use: true
+    publish: true
   # Set your own pages before public launch:
   # privacyPolicy:
   #   externalUrl: 'https://CHANGE_ME/privacy'
@@ -46,8 +54,34 @@ interface:
   #   openNewTab: true
   #   modalAcceptance: true
 
+# Published prompts and agents go live without manual review; tighten this once users publish.
+marketplace:
+  enabled: true
+  moderation:
+    autoApprove: ['prompt', 'agent']
+
 registration:
   socialLogins: []
+
+# Paper search (the scholar service in docker-compose.yml). LibreChat blocks MCP servers on
+# private addresses unless listed here; this one is our own container.
+mcpSettings:
+  allowedAddresses:
+    - 'scholar:8000'
+
+mcpServers:
+  scholar:
+    type: streamable-http
+    url: 'http://scholar:8000/mcp'
+    title: 'جستجوی مقاله'
+    description: 'جستجوی مقاله‌های واقعی در OpenAlex و arXiv، بررسی DOI و ساخت ارجاع APA، IEEE یا BibTeX'
+    chatMenu: true
+    timeout: 30000
+    serverInstructions: |
+      Use these tools whenever the user needs scholarly sources. Search with English keywords
+      even when the user writes in Persian, then answer in the user's language. Cite only papers
+      these tools returned, with their DOI or arXiv link. Run verify_doi on any DOI before citing
+      it. Use cite for reference-list entries and BibTeX. Never invent a reference.
 
 # Per-user credit wallet. 1,000,000 credits = 1 USD of provider cost (tokenConfig below).
 # Top up a user by hand during the beta: docker compose exec -w /app api npm run add-balance
@@ -104,20 +138,40 @@ endpoints:
       dropParams: ['stop']
       modelDisplayLabel: 'OpenRouter'
 
+# Three suggested next questions under each finished reply. One more call per answer, on the
+# cheapest model listed above; `enabled: false` turns it off. The endpoint and model are named so
+# agent conversations (Marketplace agents) get suggestions too.
+followUps:
+  enabled: true
+  endpoint: 'OpenRouter'
+  model: 'anthropic/claude-haiku-5.5'
+  count: 3
+  maxContextChars: 6000
+
 # Aliases users pick from. Swap the model behind an alias without users noticing.
 # OpenRouter prices per million tokens (input / output) when this was written:
 #   claude-haiku-5.5 $0.10 / $0.50, claude-sonnet-5.5 $2 / $10, claude-opus-5.5 $4 / $20,
 #   gemini-4-hydrogen $1.50 / $7.50, gpt-6.1-terra $1 / $5. The balance uses live prices.
-# `enforce: true` limits users to this curated list instead of every OpenRouter model,
-# which keeps quality predictable and stops anyone from burning credits on the priciest ones.
+# Not enforced: a conversation with a Marketplace agent carries no model spec, and enforcing would
+# refuse it ("No model spec selected"). The specs still lead the model menu, but people can also
+# pick any other OpenRouter model, paid from their own credits. To limit the choice to the models
+# above, set `fetch: false` and add a `tokenConfig` with their prices, or turn the Marketplace off
+# and set `enforce: true`.
 modelSpecs:
-  enforce: true
+  enforce: false
   prioritize: true
   list:
     - name: 'fast'
       label: 'سریع'
       description: 'چت روزمره، خلاصه‌سازی و ترجمه'
+      iconURL: '/assets/specs/fast.svg'
+      showIconInMenu: true
+      showIconInHeader: true
       softDefault: true
+      conversation_starters:
+        - 'این متن را در پنج خط خلاصه کن.'
+        - 'این پاراگراف را به انگلیسی ترجمه کن.'
+        - 'برای این ایمیل یک پاسخ مؤدبانه بنویس.'
       preset:
         endpoint: 'OpenRouter'
         model: 'anthropic/claude-haiku-5.5'
@@ -125,6 +179,13 @@ modelSpecs:
     - name: 'coder'
       label: 'کدنویس'
       description: 'نوشتن، توضیح و اشکال‌زدایی کد'
+      iconURL: '/assets/specs/coder.svg'
+      showIconInMenu: true
+      showIconInHeader: true
+      conversation_starters:
+        - 'یک تابع پایتون بنویس که فایل CSV را بخواند و میانگین هر ستون را بدهد.'
+        - 'این کد MATLAB را خط به خط توضیح بده.'
+        - 'چرا این کد خطا می‌دهد؟'
       preset:
         endpoint: 'OpenRouter'
         model: 'anthropic/claude-sonnet-5.5'
@@ -136,7 +197,15 @@ modelSpecs:
 
     - name: 'research'
       label: 'دستیار پژوهش'
-      description: 'نگارش علمی، مرور منابع و تحلیل مقاله'
+      description: 'جستجوی مقاله، مرور منابع و تحلیل فایل'
+      iconURL: '/assets/specs/research.svg'
+      showIconInMenu: true
+      showIconInHeader: true
+      conversation_starters:
+        - 'این مقاله را آپلود می‌کنم؛ روش و یافته‌های اصلی‌اش را بگو.'
+        - 'نکته‌های کلیدی این فایل را با شماره صفحه فهرست کن.'
+        - 'این دو فایل را از نظر روش با هم مقایسه کن.'
+      mcpServers: ['scholar']
       preset:
         endpoint: 'OpenRouter'
         model: 'anthropic/claude-opus-5.5'
@@ -148,6 +217,33 @@ modelSpecs:
           that come from uploaded files or from a search tool result in this conversation;
           if you have no verifiable source, say so plainly instead of guessing.
           When citing uploaded files, name the file and the page or section.
+
+    - name: 'writer'
+      label: 'نگارش مقاله'
+      description: 'نوشتن و ویرایش مقاله علمی فارسی و انگلیسی'
+      iconURL: '/assets/specs/writer.svg'
+      showIconInMenu: true
+      showIconInHeader: true
+      # Long text (a draft, a section) opens as a document in the panel beside the chat,
+      # where it can be read, copied and edited while the conversation goes on.
+      artifacts: true
+      conversation_starters:
+        - 'می‌خواهم یک مقاله علمی بنویسم؛ ساختار پیشنهادی بده.'
+        - 'این پاراگراف را با نثر علمی فارسی بازنویسی کن.'
+        - 'Turn these notes into the Methods section of my paper.'
+        - 'برای این یافته‌ها چکیده فارسی و انگلیسی بنویس.'
+      mcpServers: ['scholar']
+      preset:
+        endpoint: 'OpenRouter'
+        model: 'anthropic/claude-opus-5.5'
+        temperature: 0.4
+        promptPrefix: |
+          You are an academic writing assistant for Persian and English research papers.
+          Reply in the user's language; write the paper text in the language they ask for.
+          Use formal academic register, correct Persian half-spaces (نیم‌فاصله), and the
+          structure journals expect (IMRaD unless told otherwise). Never invent references,
+          authors, DOIs or numbers: mark a missing source as [منبع لازم است] or
+          [citation needed].
 
     - name: 'gemini'
       label: 'Gemini'

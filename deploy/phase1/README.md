@@ -143,7 +143,7 @@ docker compose cp starter api:/tmp/starter
 docker compose exec -e SEED_EMAIL=you@example.com api node /tmp/starter/seed.mjs
 ```
 
-رمز حساب را می‌پرسد. دستیارها با مدل آزمایشی ساخته می‌شوند. برای مدل دیگری `-e SEED_PROVIDER=... -e SEED_MODEL=...` را هم بدهید.
+رمز حساب را می‌پرسد. دستیارها با مدل آزمایشی ساخته می‌شوند. برای مدل دیگری `-e SEED_PROVIDER=... -e SEED_MODEL=...` را هم بدهید. روی سرور اصلی با OpenRouter مثلاً: `-e SEED_PROVIDER=OpenRouter -e SEED_MODEL=anthropic/claude-sonnet-5.5`.
 
 ۱۰. **جستجوی مقاله (MCP):** سرویس `scholar` مقاله‌های واقعی را از OpenAlex و arXiv پیدا می‌کند، DOI را با Crossref بررسی می‌کند و ارجاع APA، IEEE، ونکوور یا BibTeX می‌سازد. حالت‌های «دستیار پژوهش» و «نگارش مقاله» از آن استفاده می‌کنند و کاربر از منوی ابزارهای گفتگو هم می‌تواند روشنش کند. با `docker compose up -d` همراه بقیه بالا می‌آید. سرور باید به `api.openalex.org`، `api.crossref.org`، `export.arxiv.org` و `doi.org` دسترسی داشته باشد. بررسی:
 

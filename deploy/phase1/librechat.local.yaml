@@ -39,7 +39,11 @@ interface:
   multiConvo: true
   # Word download on documents, answers and chats. Fonts: see wordExport in librechat.example.yaml.
   wordExport: true
+  # Keeps the tool servers button in the message box from the start, so paper search is one click
+  # away. It seeds each user's bar once; their own choice wins afterwards.
+  defaultPinnedTools: ['scholar']
   # Marketplace: ready-made agents and prompts users can install (starter/ loads the first ones).
+  # This is who may use it; the top-level `marketplace` below switches the feature on.
   marketplace:
     use: true
     publish: true
