@@ -178,6 +178,11 @@ jest.mock('~/components/Conversations/PinnedSection', () => {
   return { __esModule: true, default: PinnedSectionStub };
 });
 
+jest.mock('~/components/Nav/Palette/Hint', () => ({
+  __esModule: true,
+  default: ({ wide }: { wide?: boolean }) => <div data-testid={wide ? 'hint-wide' : 'hint'} />,
+}));
+
 jest.mock('~/components/Nav/SearchBar', () => ({
   __esModule: true,
   default: () => <div data-testid="searchbar-stub" />,

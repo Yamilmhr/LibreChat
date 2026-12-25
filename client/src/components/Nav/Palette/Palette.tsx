@@ -1,13 +1,14 @@
-import { memo, useId, useMemo, useState, useEffect, useCallback } from 'react';
+import { memo, useId, useRef, useMemo, useState, useEffect, useCallback } from 'react';
 import { useRecoilValue } from 'recoil';
 import { useAtom, useAtomValue } from 'jotai';
 import { bindingDisplayString } from '@librechat/chat';
 import { Bot, Search, Command, MessageSquare } from 'lucide-react';
-import { cn, OGDialog, OGDialogTitle, OGDialogContent } from '@librechat/client';
+import { cn, Button, OGDialog, OGDialogTitle, OGDialogContent } from '@librechat/client';
 import type { TConversation, TEndpointsConfig } from 'librechat-data-provider';
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { ShortcutActionId } from '~/hooks/useKeyboardShortcuts';
 import type { TranslationKeys } from '~/hooks/useLocalize';
+import type { Group, Item } from './types';
 import {
   useGetStartupConfig,
   useGetEndpointsQuery,
@@ -16,13 +17,16 @@ import {
 import { isMac, useShortcutActions, resolveShortcutBindings } from '~/hooks/useKeyboardShortcuts';
 import { useNewConvo, useDebounce, useLocalize, useGetConversation } from '~/hooks';
 import useOpenConversationId from '~/hooks/Conversations/useOpenConversationId';
+import SpecIcon from '~/components/Chat/Menus/Endpoints/components/SpecIcon';
 import useNavigateToConvo from '~/hooks/Conversations/useNavigateToConvo';
 import { useSearchEnabledStatus } from '~/hooks/Nav/useSidebarReadiness';
 import { leaveGuardAtom } from '~/components/Workspace/Page/guard';
 import useSelectMention from '~/hooks/Input/useSelectMention';
 import useLocalizedConfig from '~/hooks/useLocalizedConfig';
 import { paletteOpenAtom } from './state';
+import Preview from './Preview';
 import { rank } from './match';
+import Marked from './Marked';
 import store from '~/store';
 
 /** Actions that only make sense from the composer or while a reply runs. */
@@ -32,19 +36,14 @@ const HIDDEN: ReadonlySet<ShortcutActionId> = new Set([
   'stopGenerating',
   'escalateSteer',
 ]);
+/** Rows of each kind while all kinds show; a filter makes room for more of its own. */
 const MAX_CHATS = 6;
 const MAX_MODELS = 5;
+const MAX_FILTERED = 25;
 
-type Group = 'chats' | 'models' | 'actions';
+const FILTERS: ReadonlyArray<Group | null> = [null, 'chats', 'models', 'actions'];
 
-type Item = {
-  id: string;
-  group: Group;
-  label: string;
-  hint?: string;
-  shortcut?: string;
-  run: () => void;
-};
+const NO_ENDPOINTS = {} as TEndpointsConfig;
 
 const ICONS: Record<Group, ReactNode> = {
   chats: <MessageSquare aria-hidden="true" className="size-4 shrink-0" />,
@@ -61,6 +60,7 @@ const GROUP_LABELS: Record<Group, TranslationKeys> = {
 /** Chats: the server's search when it has one, otherwise the recent list filtered here. */
 function useChatItems(
   query: string,
+  limit: number,
   close: (then: () => void) => void,
 ): {
   items: Item[];
@@ -82,10 +82,12 @@ function useChatItems(
     const untitled = localize('com_ui_untitled');
     const title = (conversation: { title?: string | null }) => conversation.title || untitled;
     const found = remote ? conversations : rank(conversations, query, title);
-    return found.slice(0, MAX_CHATS).map<Item>((conversation) => ({
+    return found.slice(0, limit).map<Item>((conversation) => ({
       id: `chat-${conversation.conversationId}`,
       group: 'chats',
       label: title(conversation),
+      icon: ICONS.chats,
+      conversation,
       run: () =>
         close(() => {
           const go = () =>
@@ -99,7 +101,17 @@ function useChatItems(
           }
         }),
     }));
-  }, [listing.data, remote, query, localize, close, navigateToConvo, openConversationId, guard]);
+  }, [
+    listing.data,
+    remote,
+    query,
+    limit,
+    localize,
+    close,
+    navigateToConvo,
+    openConversationId,
+    guard,
+  ]);
 
   let status: 'idle' | 'loading' | 'error' = 'idle';
   if (listing.isError) {
@@ -111,9 +123,9 @@ function useChatItems(
 }
 
 /** Model specs, selected the way the model menu and favorites select them. */
-function useModelItems(query: string, close: (then: () => void) => void): Item[] {
+function useModelItems(query: string, limit: number, close: (then: () => void) => void): Item[] {
   const { data: startupConfig } = useGetStartupConfig();
-  const { data: endpointsConfig = {} as TEndpointsConfig } = useGetEndpointsQuery();
+  const { data: endpointsConfig = NO_ENDPOINTS } = useGetEndpointsQuery();
   const getConversation = useGetConversation(0);
   const { newConversation } = useNewConvo();
   const localized = useLocalizedConfig();
@@ -136,15 +148,17 @@ function useModelItems(query: string, close: (then: () => void) => void): Item[]
       hint: localized(spec.description) || undefined,
     }));
     return rank(named, query, (entry) => `${entry.label} ${entry.hint ?? ''}`)
-      .slice(0, MAX_MODELS)
+      .slice(0, limit)
       .map<Item>(({ spec, label, hint }) => ({
         id: `model-${spec.name}`,
         group: 'models',
         label,
         hint,
+        spec,
+        icon: <SpecIcon currentSpec={spec} endpointsConfig={endpointsConfig} />,
         run: () => close(() => onSelectSpec?.(spec)),
       }));
-  }, [modelSpecs, query, close, onSelectSpec, localized]);
+  }, [modelSpecs, endpointsConfig, query, limit, close, onSelectSpec, localized]);
 }
 
 /** Every shortcut action, run by the same handler its key runs, with its key shown. */
@@ -165,6 +179,7 @@ function useActionItems(query: string, close: (then: () => void) => void): Item[
         id: `action-${action.id}`,
         group: 'actions',
         label,
+        icon: ICONS.actions,
         shortcut: binding ? bindingDisplayString(binding, isMac) : undefined,
         run: () => close(() => action.run()),
       };
@@ -177,6 +192,8 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   const listId = useId();
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
+  const [filter, setFilter] = useState<Group | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const query = useDebounce(text.trim(), 200);
   const typed = text.trim();
 
@@ -189,8 +206,8 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     [onClose],
   );
 
-  const chats = useChatItems(query, close);
-  const models = useModelItems(typed, close);
+  const chats = useChatItems(query, filter ? MAX_FILTERED : MAX_CHATS, close);
+  const models = useModelItems(typed, filter ? MAX_FILTERED : MAX_MODELS, close);
   const actions = useActionItems(typed, close);
 
   const groups = useMemo(() => {
@@ -206,15 +223,17 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
           ['actions', actions],
         ];
     return ordered.filter(
-      ([group, items]) => items.length > 0 || (group === 'chats' && chats.status !== 'idle'),
+      ([group, items]) =>
+        (filter == null || filter === group) &&
+        (items.length > 0 || (group === 'chats' && chats.status !== 'idle')),
     );
-  }, [typed, actions, models, chats.items, chats.status]);
+  }, [typed, filter, actions, models, chats.items, chats.status]);
 
   const items = useMemo(() => groups.flatMap(([, list]) => list), [groups]);
 
   useEffect(() => {
     setActive(0);
-  }, [typed, query]);
+  }, [typed, query, filter]);
 
   const current = items[Math.min(active, items.length - 1)];
   const optionId = (item: Item) => `${listId}-${item.id}`;
@@ -228,7 +247,16 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   }, [current?.id]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (items.length === 0 || event.nativeEvent.isComposing) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+      return;
+    }
+    /** The dialog leaves Escape to an expanded combobox, and this list closes only with it. */
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    if (items.length === 0) {
       return;
     }
     const moves: Record<string, () => number> = {
@@ -254,6 +282,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
       <div className="border-border-light flex items-center gap-2 border-b px-4">
         <Search aria-hidden="true" className="text-text-secondary size-4 shrink-0" />
         <input
+          ref={inputRef}
           type="text"
           role="combobox"
           aria-expanded="true"
@@ -265,74 +294,103 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
-          className="text-text-primary placeholder:text-text-secondary h-12 w-full min-w-0 bg-transparent text-sm focus:outline-none"
+          className="lc-field text-text-primary placeholder:text-text-secondary h-12 w-full min-w-0 bg-transparent text-sm focus-visible:outline-hidden"
         />
       </div>
+      {/* Tab reaches the filters; choosing one goes back to typing, where the arrows move. */}
       <div
-        id={listId}
-        role="listbox"
-        aria-label={localize('com_ui_palette')}
-        className="max-h-[min(60vh,28rem)] overflow-y-auto p-2"
+        role="group"
+        aria-label={localize('com_ui_filter')}
+        className="border-border-light flex flex-wrap gap-1 border-b px-3 py-2"
       >
-        {items.length === 0 && chats.status === 'idle' ? (
-          <p role="status" className="text-text-secondary px-3 py-6 text-center text-sm">
-            {localize('com_ui_nothing_found')}
-          </p>
-        ) : null}
-        {groups.map(([group, list]) => {
-          const headingId = `${listId}-${group}`;
-          return (
-            <div key={group} role="group" aria-labelledby={headingId} className="pb-1">
-              <div
-                id={headingId}
-                role="presentation"
-                className="text-text-secondary px-3 pt-2 pb-1 text-xs font-medium"
-              >
-                {localize(GROUP_LABELS[group])}
-              </div>
-              {group === 'chats' && list.length === 0 ? (
-                <p role="status" className="text-text-secondary px-3 py-1.5 text-sm">
-                  {chats.status === 'error'
-                    ? localize('com_ui_palette_chats_failed')
-                    : localize('com_ui_palette_searching')}
-                </p>
-              ) : null}
-              {list.map((item) => {
-                const selected = item === current;
-                return (
-                  <div
-                    key={item.id}
-                    id={optionId(item)}
-                    role="option"
-                    aria-selected={selected}
-                    tabIndex={-1}
-                    onMouseMove={() => setActive(items.indexOf(item))}
-                    onClick={item.run}
-                    className={cn(
-                      'text-text-primary flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm',
-                      selected && 'bg-surface-hover',
-                    )}
-                  >
-                    <span className="text-text-secondary">{ICONS[item.group]}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{item.label}</span>
-                      {item.hint ? (
-                        <span className="text-text-secondary block truncate text-xs">
-                          {item.hint}
+        {FILTERS.map((group) => (
+          <Button
+            key={group ?? 'all'}
+            size="sm"
+            variant="chip-toggle"
+            aria-pressed={filter === group}
+            onClick={() => {
+              setFilter(group);
+              inputRef.current?.focus();
+            }}
+          >
+            {localize(group ? GROUP_LABELS[group] : 'com_ui_all_proper')}
+          </Button>
+        ))}
+      </div>
+      <div className="flex max-h-[min(60vh,28rem)] min-h-0">
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={localize('com_ui_palette')}
+          className="min-w-0 flex-1 overflow-y-auto p-2"
+        >
+          {groups.length === 0 ? (
+            <p role="status" className="text-text-secondary px-3 py-6 text-center text-sm">
+              {localize('com_ui_nothing_found')}
+            </p>
+          ) : null}
+          {groups.map(([group, list]) => {
+            const headingId = `${listId}-${group}`;
+            return (
+              <div key={group} role="group" aria-labelledby={headingId} className="pb-1">
+                <div
+                  id={headingId}
+                  role="presentation"
+                  className="text-text-secondary px-3 pt-2 pb-1 text-xs font-medium"
+                >
+                  {localize(GROUP_LABELS[group])}
+                </div>
+                {group === 'chats' && list.length === 0 ? (
+                  <p role="status" className="text-text-secondary px-3 py-1.5 text-sm">
+                    {chats.status === 'error'
+                      ? localize('com_ui_palette_chats_failed')
+                      : localize('com_ui_palette_searching')}
+                  </p>
+                ) : null}
+                {list.map((item) => {
+                  const selected = item === current;
+                  return (
+                    <div
+                      key={item.id}
+                      id={optionId(item)}
+                      role="option"
+                      aria-selected={selected}
+                      tabIndex={-1}
+                      onMouseMove={() => setActive(items.indexOf(item))}
+                      onClick={item.run}
+                      className={cn(
+                        'text-text-primary flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm',
+                        selected && 'bg-surface-hover',
+                      )}
+                    >
+                      <span className="text-text-secondary">{item.icon}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">
+                          <Marked text={item.label} query={typed} />
                         </span>
+                        {item.hint ? (
+                          <span className="text-text-secondary block truncate text-xs">
+                            <Marked text={item.hint} query={typed} />
+                          </span>
+                        ) : null}
+                      </span>
+                      {item.shortcut ? (
+                        <kbd
+                          dir="ltr"
+                          className="text-text-secondary border-border-light shrink-0 rounded border px-1.5 py-0.5 font-sans text-xs"
+                        >
+                          {item.shortcut}
+                        </kbd>
                       ) : null}
-                    </span>
-                    {item.shortcut ? (
-                      <kbd className="text-text-secondary border-border-light shrink-0 rounded border px-1.5 py-0.5 font-sans text-xs">
-                        {item.shortcut}
-                      </kbd>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+        <Preview item={current} />
       </div>
     </>
   );
@@ -346,14 +404,26 @@ function Palette() {
   const localize = useLocalize();
   const [open, setOpen] = useAtom(paletteOpenAtom);
   const onClose = useCallback(() => setOpen(false), [setOpen]);
+  const openerRef = useRef<HTMLElement | null>(null);
   return (
     <OGDialog open={open} onOpenChange={setOpen}>
       <OGDialogContent
         showCloseButton={false}
-        className="top-[15vh] w-11/12 max-w-xl translate-y-0 gap-0 overflow-hidden p-0"
+        onOpenAutoFocus={() => {
+          const opener = document.activeElement;
+          openerRef.current = opener instanceof HTMLElement ? opener : null;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          /** Back to where it was opened from, unless the chosen row has moved focus itself. */
+          if (document.activeElement === document.body && openerRef.current?.isConnected) {
+            openerRef.current.focus({ preventScroll: true });
+          }
+        }}
+        className="top-[15vh] w-11/12 max-w-xl translate-y-0 gap-0 overflow-hidden p-0 md:max-w-3xl"
       >
         <OGDialogTitle className="sr-only">{localize('com_ui_palette')}</OGDialogTitle>
-        {open ? <PaletteBody onClose={onClose} /> : null}
+        <PaletteBody onClose={onClose} />
       </OGDialogContent>
     </OGDialog>
   );

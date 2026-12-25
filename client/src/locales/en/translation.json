@@ -164,6 +164,7 @@
   "com_ui_palette_placeholder": "Search chats, models and commands…",
   "com_ui_palette_models": "Models",
   "com_ui_palette_actions": "Commands",
+  "com_ui_palette_example": "Example",
   "com_ui_palette_searching": "Searching chats…",
   "com_ui_palette_chats_failed": "Chats could not be searched. Try again.",
   "com_ui_follow_ups": "Suggested follow-up questions",

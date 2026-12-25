@@ -1,6 +1,8 @@
 import { RecoilRoot } from 'recoil';
 import { Provider, createStore } from 'jotai';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { QueryKeys } from 'librechat-data-provider';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { paletteOpenAtom } from '../state';
 import Palette from '../Palette';
 
@@ -26,7 +28,14 @@ jest.mock('~/data-provider', () => ({
     data: {
       modelSpecs: {
         list: [
-          { name: 'research', label: 'پژوهش', description: 'Research with real papers' },
+          {
+            name: 'research',
+            label: 'پژوهش',
+            description: 'Research with real papers',
+            mcpServers: ['scholar'],
+            webSearch: true,
+            conversation_starters: ['مرور ادبیات'],
+          },
           {
             name: 'coder',
             label: { en: 'Coder', fa: 'برنامه‌نویس' },
@@ -45,8 +54,10 @@ jest.mock('~/hooks', () => ({
   useDebounce: <T,>(value: T) => value,
   useNewConvo: () => ({ newConversation: jest.fn() }),
   useGetConversation: () => jest.fn(),
+  useClockFormat: () => false,
 }));
 
+jest.mock('~/components/Chat/Menus/Endpoints/components/SpecIcon', () => () => null);
 jest.mock('~/hooks/Conversations/useOpenConversationId', () => () => () => 'current-convo');
 jest.mock('~/hooks/Conversations/useNavigateToConvo', () => () => ({
   navigateToConvo: mockNavigate,
@@ -82,14 +93,18 @@ const listing = (titles: string[], extra: object = {}) => ({
 function renderOpen() {
   const store = createStore();
   store.set(paletteOpenAtom, true);
+  const client = new QueryClient();
+  client.setQueryData([QueryKeys.messages, 'c1'], [{ text: 'First' }, { text: 'Last  words' }]);
   render(
     <RecoilRoot>
-      <Provider store={store}>
-        <Palette />
-      </Provider>
+      <QueryClientProvider client={client}>
+        <Provider store={store}>
+          <Palette />
+        </Provider>
+      </QueryClientProvider>
     </RecoilRoot>,
   );
-  return { store, input: screen.getByRole('combobox') };
+  return { store, client, input: screen.getByRole('combobox') };
 }
 
 const options = () => screen.getAllByRole('option').map((option) => option.textContent);
@@ -109,7 +124,7 @@ describe('Palette', () => {
   it('opens on recent chats, then models, then commands, hiding composer-only commands', () => {
     renderOpen();
 
-    const groups = screen
+    const groups = within(screen.getByRole('listbox'))
       .getAllByRole('group')
       .map((group) => group.getAttribute('aria-labelledby'));
     expect(groups).toHaveLength(3);
@@ -212,5 +227,80 @@ describe('Palette', () => {
 
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(screen.getByRole('status')).toHaveTextContent('com_ui_nothing_found');
+  });
+
+  it('shows one kind of result at a time, and goes back to typing', () => {
+    const { input } = renderOpen();
+    const filters = within(screen.getByRole('group', { name: 'com_ui_filter' }));
+
+    fireEvent.click(filters.getByRole('button', { name: 'com_ui_palette_models' }));
+    expect(input).toHaveFocus();
+    expect(filters.getByRole('button', { name: 'com_ui_palette_models' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(options()).toHaveLength(2);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(screen.getByRole('option', { name: /Coder/ })).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(filters.getByRole('button', { name: 'com_ui_all_proper' }));
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(2);
+  });
+
+  it('marks what matched', () => {
+    const { input } = renderOpen();
+    fireEvent.change(input, { target: { value: 'مقالهي' } });
+    const row = screen.getByRole('option', { name: /مقاله‌ی فوتوولتائیک/ });
+    expect(row.querySelector('mark')).toHaveTextContent('مقاله‌ی');
+  });
+
+  it('previews the highlighted row from what is already held', () => {
+    const { client, input } = renderOpen();
+    const fetching = jest.spyOn(client, 'fetchQuery');
+    const preview = within(screen.getByRole('complementary', { name: 'com_ui_preview' }));
+
+    expect(preview.getByText('مقاله‌ی فوتوولتائیک')).toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(preview.getByText('Last words')).toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(preview.getByText('scholar')).toBeInTheDocument();
+    expect(preview.getByText('com_ui_web_search')).toBeInTheDocument();
+    expect(preview.getByText('مرور ادبیات')).toBeInTheDocument();
+    expect(fetching).not.toHaveBeenCalled();
+    expect(client.isFetching()).toBe(0);
+  });
+
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'does not run a row on Enter that picks a word (%p)',
+    (init) => {
+      const { store, input } = renderOpen();
+      fireEvent.keyDown(input, { key: 'Enter', ...init });
+      expect(store.get(paletteOpenAtom)).toBe(true);
+    },
+  );
+
+  it('closes on Escape, with results and without', () => {
+    const { store, input } = renderOpen();
+    fireEvent.change(input, { target: { value: 'qqqqqq' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(store.get(paletteOpenAtom)).toBe(false);
+    act(() => store.set(paletteOpenAtom, true));
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    expect(store.get(paletteOpenAtom)).toBe(false);
+  });
+
+  it('gives focus back to where it was opened from', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+    const { store, input } = renderOpen();
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    act(() => {
+      jest.runAllTimers();
+    });
+    expect(store.get(paletteOpenAtom)).toBe(false);
+    expect(opener).toHaveFocus();
+    opener.remove();
   });
 });

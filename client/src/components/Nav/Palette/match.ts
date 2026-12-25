@@ -5,6 +5,10 @@
  * "article".
  */
 export function fold(text: string): string {
+  return foldLetters(text).replace(/\s+/g, ' ').trim();
+}
+
+function foldLetters(text: string): string {
   return text
     .normalize('NFKD')
     .replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, '')
@@ -14,9 +18,62 @@ export function fold(text: string): string {
     .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
     .replace(/\u200c|\u200d|\u200e|\u200f/g, '')
-    .toLocaleLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
+    .toLocaleLowerCase();
+}
+
+export type Segment = { text: string; hit: boolean };
+
+/**
+ * A label cut where the words of a query match it, folded as `score` folds them. The parts are
+ * the label's own text: joined back together they are the label unchanged.
+ */
+export function segments(label: string, query: string): Segment[] {
+  const words = fold(query).split(' ').filter(Boolean);
+  if (words.length === 0 || label === '') {
+    return [{ text: label, hit: false }];
+  }
+  /** `starts[i]` and `ends[i]` bound, in the label, the character the folded letter `i` is from. */
+  let folded = '';
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let position = 0;
+  for (const character of label) {
+    const letters = foldLetters(character);
+    const end = position + character.length;
+    for (let index = 0; index < letters.length; index += 1) {
+      starts.push(position);
+      ends.push(end);
+    }
+    /** An accent or a joiner folds away; it stays with the letter it follows. */
+    if (letters === '' && ends.length > 0) {
+      ends[ends.length - 1] = end;
+    }
+    folded += letters;
+    position = end;
+  }
+
+  const ranges = words
+    .map((word) => ({ at: folded.indexOf(word), length: word.length }))
+    .filter(({ at }) => at >= 0)
+    .map(({ at, length }) => [starts[at], ends[at + length - 1]])
+    .sort((a, b) => a[0] - b[0]);
+  const parts: Segment[] = [];
+  let done = 0;
+  for (const [start, end] of ranges) {
+    if (end <= done) {
+      continue;
+    }
+    const from = Math.max(start, done);
+    if (from > done) {
+      parts.push({ text: label.slice(done, from), hit: false });
+    }
+    parts.push({ text: label.slice(from, end), hit: true });
+    done = end;
+  }
+  if (done < label.length) {
+    parts.push({ text: label.slice(done), hit: false });
+  }
+  return parts;
 }
 
 /**

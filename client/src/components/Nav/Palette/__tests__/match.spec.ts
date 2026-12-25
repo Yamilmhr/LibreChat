@@ -1,4 +1,4 @@
-import { fold, rank, score } from '../match';
+import { fold, rank, score, segments } from '../match';
 
 describe('fold', () => {
   it('folds case, Arabic letter forms, digits and zero-width joiners', () => {
@@ -42,5 +42,26 @@ describe('rank', () => {
       'Open new',
       'Renew',
     ]);
+  });
+});
+
+describe('segments', () => {
+  const marked = (label: string, query: string) =>
+    segments(label, query)
+      .map(({ text, hit }) => (hit ? `[${text}]` : text))
+      .join('');
+
+  it.each([
+    ['New chat', 'chat new', '[New] [chat]'],
+    ['Café menu', 'cafe', '[Café] menu'],
+    ['Cafe\u0301 menu', 'cafe', '[Cafe\u0301] menu'],
+    ['مقاله‌ی علمی', 'مقالهي', '[مقاله‌ی] علمی'],
+    ['Renewal', 'new newal', 'Re[new][al]'],
+    ['Settings', 'zzz', 'Settings'],
+    ['Settings', '', 'Settings'],
+    ['<b>bold</b>', '<b>', '[<b>]bold</b>'],
+    ['😀 Solar', 'sol', '😀 [Sol]ar'],
+  ])('marks %s for %s', (label, query, expected) => {
+    expect(marked(label, query)).toBe(expected);
   });
 });

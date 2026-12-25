@@ -36,6 +36,7 @@ import useDrawerViewport from '~/hooks/Nav/useDrawerViewport';
 import useSidebarToggle from '~/hooks/Nav/useSidebarToggle';
 import { Conversations } from '~/components/Conversations';
 import { cn, collectPinnedConversations } from '~/utils';
+import PaletteHint from '~/components/Nav/Palette/Hint';
 import SearchBar from '~/components/Nav/SearchBar';
 import store from '~/store';
 
@@ -257,9 +258,10 @@ const ConversationsSection = memo(() => {
             {/* The search field owns this row alone; filtering and ordering moved beside the
               Chats heading, where the list they act on is labelled. On mobile the field
               itself lives in the drawer's bottom bar, within thumb reach. */}
-            {!isSmallScreen && searchEnabledStatus === 'enabled' && (
+            {!isSmallScreen && (
               <div className="flex items-center px-3 pt-2">
-                <SearchBar isSmallScreen={isSmallScreen} />
+                {searchEnabledStatus === 'enabled' && <SearchBar isSmallScreen={isSmallScreen} />}
+                <PaletteHint wide={searchEnabledStatus !== 'enabled'} />
               </div>
             )}
             <div className="relative flex min-h-0 flex-1 flex-col">
