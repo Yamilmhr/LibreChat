@@ -113,6 +113,19 @@ describe('sidebar credits', () => {
     expect(within(card).getByRole('button', { name: 'Manage usage' })).toHaveFocus();
   });
 
+  it('offers more credits only where the deployment sells or grants them', async () => {
+    renderCredits();
+    expect(within(await openCard()).queryByText('Get more credits')).not.toBeInTheDocument();
+    cleanup();
+    harness.client.clear();
+    harness.getConfig.mockResolvedValue(
+      response({ ...config(), credits: { packages: [] } } as ReturnType<typeof config>),
+    );
+    renderCredits();
+    const card = await openCard();
+    expect(await within(card).findByRole('button', { name: 'Get more credits' })).toBeVisible();
+  });
+
   it('supports keyboard opening, Escape and focus return', async () => {
     renderCredits();
     const trigger = await screen.findByRole('button', { name: /^Usage/ });

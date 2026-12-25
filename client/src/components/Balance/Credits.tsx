@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useSetAtom } from 'jotai';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Plus } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ContextGauge as Gauge } from '@librechat/chat/components';
 import { QueryKeys, SettingsTabValues } from 'librechat-data-provider';
@@ -23,6 +23,7 @@ import Meter, { TONE_TEXT, TONE_VARIANT, useRefillText } from './Meter';
 import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
 import { openSettingsAtom } from '~/components/Nav/Settings';
 import useBalanceSummary from '~/hooks/useBalanceSummary';
+import { useGetStartupConfig } from '~/data-provider';
 import { useAuthContext } from '~/hooks/AuthContext';
 import { usageFigure } from '~/utils/balance';
 import useLocalize from '~/hooks/useLocalize';
@@ -35,12 +36,15 @@ function Face({
   label,
   value,
   unit,
+  action,
 }: {
   state: BalanceState;
   currency?: CurrencyConfig;
   label: string;
   value: string | null;
   unit: string;
+  /** What pressing the card is for, where that is more than reading the figure. */
+  action?: string;
 }) {
   if (state.status === 'error' || state.status === 'empty') {
     return <span className="text-text-primary text-sm font-medium">{label}</span>;
@@ -68,6 +72,12 @@ function Face({
         </>
       ) : (
         <Detail summary={state.summary} currency={currency} />
+      )}
+      {action && (
+        <span className="text-text-primary flex items-center gap-1 text-xs font-medium">
+          <Plus className="size-3.5" aria-hidden="true" />
+          {action}
+        </span>
       )}
     </>
   );
@@ -109,6 +119,7 @@ export default function Credits({ mobile = false, labels = false }: CreditsProps
   const side = inlineSide(useDirection(), 'end');
   const { isAuthenticated } = useAuthContext();
   const queryClient = useQueryClient();
+  const { data: startupConfig } = useGetStartupConfig();
   const { enabled, state, currency } = useBalanceSummary();
   const [hovered, setHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -135,6 +146,7 @@ export default function Credits({ mobile = false, labels = false }: CreditsProps
   }
 
   const label = localize('com_ui_usage');
+  const topUp = startupConfig?.credits != null ? localize('com_ui_credits_get') : undefined;
   const tone = state.status === 'success' ? state.summary.tone : 'normal';
   const figure = state.status === 'success' ? usageFigure(state.summary, currency) : null;
   const value = figure?.value ?? null;
@@ -165,7 +177,7 @@ export default function Credits({ mobile = false, labels = false }: CreditsProps
       variant="meter"
       size="stack"
       className="shrink-0"
-      aria-label={`${label}${value != null ? `, ${value} ${unit}` : ''}, ${localize('com_ui_manage_usage')}`}
+      aria-label={`${label}${value != null ? `, ${value} ${unit}` : ''}, ${topUp ?? localize('com_ui_manage_usage')}`}
       data-usage-card
       data-testid={labels ? 'account-usage-button' : undefined}
       tabIndex={labels ? undefined : -1}
@@ -177,6 +189,7 @@ export default function Credits({ mobile = false, labels = false }: CreditsProps
         label={localize('com_ui_current_usage')}
         value={glance?.value ?? null}
         unit={unit}
+        action={topUp}
       />
     </Button>
   );
@@ -192,6 +205,12 @@ export default function Credits({ mobile = false, labels = false }: CreditsProps
           {localize('com_ui_manage_usage')}
           <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
         </Button>
+        {topUp && (
+          <Button variant="ghost" size="sm" className="w-full justify-between" onClick={manage}>
+            {topUp}
+            <Plus className="size-4" aria-hidden="true" />
+          </Button>
+        )}
       </div>
     </>
   );

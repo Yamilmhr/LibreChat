@@ -5908,6 +5908,7 @@
   "com_ui_credits_approved": "Credits added.",
   "com_ui_credits_reject": "Reject",
   "com_ui_credits_reject_reason": "Reason, shown to the person (optional)",
+  "com_ui_credits_get": "Get more credits",
   "com_ui_credits_grant": "Add credits to an account",
   "com_ui_credits_grant_reason": "What it is for (optional)",
   "com_ui_credits_grant_submit": "Add credits",

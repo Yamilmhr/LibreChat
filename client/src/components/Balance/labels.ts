@@ -15,8 +15,8 @@ export const STATUS_LABELS: Record<TCreditOrderStatus, TranslationKeys> = {
 };
 
 export const STATUS_TONES: Record<TCreditOrderStatus, string> = {
-  pending: 'text-text-secondary',
-  crediting: 'text-text-secondary',
+  pending: 'text-status-warning',
+  crediting: 'text-status-info',
   credited: 'text-text-primary',
   rejected: 'text-text-destructive',
   cancelled: 'text-text-tertiary',
