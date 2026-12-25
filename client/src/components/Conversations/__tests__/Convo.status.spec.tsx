@@ -24,6 +24,7 @@ jest.mock('@librechat/client', () => ({
 }));
 
 jest.mock('~/hooks', () => ({
+  useClockFormat: () => false,
   useProjectsAccess: () => ({ loaded: true, canUse: true, canCreate: true }),
   useLocalize: () => (key: string) => key,
   useNavigateToConvo: () => ({ navigateToConvo: jest.fn() }),

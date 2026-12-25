@@ -31,6 +31,7 @@ jest.mock('@librechat/client', () => ({
   HoverCardContent: () => null,
 }));
 jest.mock('~/hooks', () => ({
+  useClockFormat: () => false,
   useProjectsAccess: () => ({ loaded: true, canUse: true, canCreate: true }),
   useLocalize: () => (key: string) => key,
   useNavigateToConvo: () => ({ navigateToConvo: jest.fn() }),

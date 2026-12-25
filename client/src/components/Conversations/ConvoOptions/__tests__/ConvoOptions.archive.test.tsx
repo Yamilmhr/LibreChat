@@ -87,6 +87,7 @@ jest.mock('~/data-provider', () => ({
   },
 }));
 
+jest.mock('../ExportItem', () => ({ __esModule: true, default: () => null }));
 jest.mock('~/hooks', () => ({
   useHasAccess: () => true,
   useLocalize: () => (key: string) => key,
