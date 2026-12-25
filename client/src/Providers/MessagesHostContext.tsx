@@ -32,6 +32,7 @@ import EventSubscription from '~/components/Chat/Messages/Content/EventSubscript
 import { runPlaygroundAction } from '~/components/Chat/Playground/state';
 import EditMessage from '~/components/Chat/Messages/Content/EditMessage';
 import useConversationSeenSource from '~/hooks/Conversations/seenSource';
+import RegenerateMenu from '~/components/Chat/Messages/RegenerateMenu';
 import useGetAddedConvo from '~/hooks/Conversations/useGetAddedConvo';
 import { useOptionalMessagesOperations } from './MessagesViewContext';
 import { PrivateText } from '~/components/Chat/Messages/PrivateText';
@@ -176,6 +177,7 @@ export const appMessagesHost: MessagesHost = {
   renderMessageAudio: (props) => <AppMessageAudio {...props} />,
   renderMessageUsage: (props) => <MessageUsage {...props} />,
   renderMessageExport: (props) => <WordExport {...props} />,
+  renderRegenerateMenu: (props) => <RegenerateMenu {...props} />,
   renderFollowUps: (props) => <AppFollowUps {...props} />,
   useScreenshotTarget: () => useScreenshot().screenshotTargetRef,
   useAutoScroll: () => useAtomValue(autoScrollAtom),

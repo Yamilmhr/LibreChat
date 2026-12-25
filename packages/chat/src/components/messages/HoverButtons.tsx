@@ -244,6 +244,7 @@ const Toolbar: NamedExoticComponent<MessageToolbarProps> = memo(function Toolbar
     useHasPendingTurn,
     renderDeleteDialog,
     renderMessageExport,
+    renderRegenerateMenu,
   } = useMessagesHost();
   const renderPlaygroundGap = usePlaygroundGap();
   const editingPlayground = useContext(PlaygroundEditingContext);
@@ -515,6 +516,16 @@ const Toolbar: NamedExoticComponent<MessageToolbarProps> = memo(function Toolbar
             dataTestId={isLast ? 'regenerate-generation-button' : undefined}
           />
         )}
+      {/* Only on the answer the thread ends on: a follow-up is sent from there. */}
+      {!renderPlaygroundGap &&
+        !threadReadOnly &&
+        regenerateEnabled &&
+        isLast &&
+        !error &&
+        !isCreatedByUser &&
+        message.messageId === latestMessageId &&
+        !withheld.has('regenerate') &&
+        renderRegenerateMenu?.({ message, regenerate })}
 
       {/* Continue Button */}
       {!renderPlaygroundGap &&

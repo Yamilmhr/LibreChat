@@ -210,6 +210,13 @@ export type MessageExportProps = {
   onClose: () => void;
 };
 
+/** What the slot beside Regenerate receives: the thread's latest answer, and its rerun. */
+export type RegenerateMenuProps = {
+  message: TMessage;
+  /** Runs the answer again, exactly as the button does. */
+  regenerate: () => void;
+};
+
 /**
  * A model response's usage control, rendered with the host's config and accounting data.
  *
@@ -262,6 +269,8 @@ export interface MessagesHost {
   renderMessageUsage?: (props: MessageUsageProps) => ReactNode;
   /** A row of a response's overflow menu that saves it as a file; none where the app offers none. */
   renderMessageExport?: (props: MessageExportProps) => ReactNode;
+  /** A menu beside Regenerate on the thread's latest answer; none where the app offers none. */
+  renderRegenerateMenu?: (props: RegenerateMenuProps) => ReactNode;
   /** Suggested next questions under the thread's latest reply; none where the app offers none. */
   renderFollowUps?: (props: FollowUpsSlotProps) => ReactNode;
   /** The element the app's conversation screenshot captures; none outside a screenshot provider. */

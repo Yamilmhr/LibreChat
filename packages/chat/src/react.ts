@@ -232,6 +232,7 @@ export type {
   MessageAudioProps,
   MessageUsageProps,
   MessageExportProps,
+  RegenerateMenuProps,
   FollowUpsSlotProps,
   MessageAudioButtonProps,
   MessageSlotProps,

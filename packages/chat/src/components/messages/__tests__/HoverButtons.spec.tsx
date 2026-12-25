@@ -9,6 +9,7 @@ import type { PropsWithChildren } from 'react';
 import type {
   MessageAudioProps,
   MessageExportProps,
+  RegenerateMenuProps,
   MessagesHost,
 } from '../../../react/messages/host';
 import type { ChatContract } from '../../../react/chat/contract';
@@ -396,6 +397,35 @@ describe('HoverButtons', () => {
 
     expect(screen.getByTestId('regenerate-generation-button')).toBeEnabled();
     expect(screen.getByTestId('regenerate-generation-button')).toHaveAccessibleName('Regenerate');
+  });
+
+  it('hands the host menu the latest answer and the rerun', () => {
+    const renderRegenerateMenu = jest.fn(({ message }: RegenerateMenuProps) => (
+      <button type="button">{`Change ${message.messageId}`}</button>
+    ));
+    renderButtons({ renderRegenerateMenu, useGetMessages: () => () => [question, answer] });
+
+    expect(screen.getByRole('button', { name: `Change ${answer.messageId}` })).toBeVisible();
+    expect(renderRegenerateMenu).toHaveBeenCalledWith({
+      message: answer,
+      regenerate: expect.any(Function),
+    });
+  });
+
+  it.each([
+    ['a question', question, false, false],
+    ['a failed answer', { ...answer, error: true } as TMessage, false, false],
+    ['an answer still being written', answer, true, false],
+    ['a thread that takes no message', answer, false, true],
+  ])('offers no host menu on %s', (_name, message, isSubmitting, readOnly) => {
+    const renderRegenerateMenu = jest.fn(() => null);
+    renderButtons(
+      { renderRegenerateMenu, useGetMessages: () => () => [question, answer] },
+      isSubmitting,
+      readOnly,
+      message,
+    );
+    expect(renderRegenerateMenu).not.toHaveBeenCalled();
   });
 
   it('withholds rerun when the host thread holds no parent to replay', () => {
