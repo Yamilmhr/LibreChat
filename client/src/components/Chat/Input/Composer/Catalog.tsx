@@ -18,6 +18,7 @@ import MarketplaceCatalog from '~/components/SidePanel/Agents/Tools/MarketplaceC
 import { matchesView } from '~/components/SidePanel/Agents/Tools/items/filtering';
 import { itemKey } from '~/components/SidePanel/Agents/Tools/items/selectors';
 import { useLocalize, useToolFavorites } from '~/hooks';
+import { fold } from '~/components/Nav/Palette/match';
 import FileGrid, { FILE_VIEWS } from './Files';
 
 export type CatalogSection = 'skill' | 'mcp' | 'files';
@@ -89,7 +90,7 @@ function toItem(entry: PaletteEntry): AgentItem | null {
 }
 
 const matches = (query: string, ...fields: Array<string | undefined>) =>
-  query === '' || fields.some((field) => field?.toLowerCase().includes(query) === true);
+  query === '' || fields.some((field) => field != null && fold(field).includes(query));
 
 function EntryGrid({
   section,
@@ -281,7 +282,7 @@ export default function Catalog({
       })),
     [current, localize],
   );
-  const query = search.trim().toLowerCase();
+  const query = fold(search.trim());
 
   /* Focus goes back to the message field only after a mouse or keyboard close:
      after a tap it would summon the on-screen keyboard the user just left, the
@@ -329,7 +330,7 @@ export default function Catalog({
           }
         >
           {current === 'files' ? (
-            <FileGrid query={query} view={fileView} onAttach={onAttach} />
+            <FileGrid query={search.trim().toLowerCase()} view={fileView} onAttach={onAttach} />
           ) : (
             <EntryGrid
               retry={current === 'skill' ? retrySkills : undefined}

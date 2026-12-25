@@ -53,12 +53,14 @@ export function useServersEntry(entries: PaletteEntry[], onOpen: () => void): Pa
 
 interface ServersChipProps {
   entry: PaletteEntry;
+  /** How many servers are on for the next message. */
+  count: number;
   /** Where focus returns when the dialog it opens closes. */
   triggerRef: React.Ref<HTMLButtonElement>;
 }
 
 /** A launcher rather than a toggle: it opens the full server list, where servers are switched. */
-export function ServersChip({ entry, triggerRef }: ServersChipProps) {
+export function ServersChip({ entry, count, triggerRef }: ServersChipProps) {
   const localize = useLocalize();
   return (
     <Tool
@@ -68,7 +70,17 @@ export function ServersChip({ entry, triggerRef }: ServersChipProps) {
       haspopup="dialog"
       buttonRef={triggerRef}
       onClick={entry.onSelect}
-      trailing={<ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />}
+      trailing={
+        <>
+          {count > 0 && (
+            <span className="bg-surface-tertiary text-text-primary shrink-0 rounded-full px-1.5 text-xs font-medium tabular-nums">
+              <span aria-hidden="true">{count}</span>
+              <span className="sr-only">{localize('com_ui_mcp_servers_on', { count })}</span>
+            </span>
+          )}
+          <ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
+        </>
+      }
       data-testid="composer-mcp-servers"
     />
   );

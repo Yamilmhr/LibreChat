@@ -70,7 +70,13 @@ function Harness({ entries }: { entries: PaletteEntry[] }) {
   const entry = useServersEntry(entries, () => setOpen(true));
   return (
     <>
-      {entry != null && <ServersChip entry={entry} triggerRef={triggerRef} />}
+      {entry != null && (
+        <ServersChip
+          entry={entry}
+          count={entries.filter(({ active }) => active).length}
+          triggerRef={triggerRef}
+        />
+      )}
       <ServersCatalog
         open={open}
         onClose={() => setOpen(false)}
@@ -160,5 +166,21 @@ describe('MCP Servers chip', () => {
     const settled = status.mock.calls.length;
     await new Promise((resolve) => setTimeout(resolve, STATUS_INTERVAL * 4));
     expect(status).toHaveBeenCalledTimes(settled);
+  });
+
+  it('counts the servers that are on, and shows no number at none', () => {
+    const { unmount } = renderHarness(SERVERS);
+    expect(chip()).not.toHaveTextContent(/\d/);
+    unmount();
+    renderHarness(SERVERS.map((entry, index) => ({ ...entry, active: index < 2 })));
+    expect(chip()).toHaveTextContent('2');
+  });
+
+  it('finds a server typed with Arabic letters', () => {
+    renderHarness([server('جستجوی علمی'), server('github')]);
+    fireEvent.click(screen.getByRole('button', { name: OPEN_LABEL }));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'علمي' } });
+    expect(screen.getByRole('button', { name: /جستجوی علمی/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /github/ })).toBeNull();
   });
 });

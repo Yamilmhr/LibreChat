@@ -297,6 +297,7 @@ function Bar({
   const openServers = useCallback(() => setServersOpen(true), []);
   const closeServers = useCallback(() => setServersOpen(false), []);
   const serversEntry = useServersEntry(entries, openServers);
+  const serversOn = entries.filter((entry) => entry.section === 'mcp' && entry.active).length;
   /* Closed with the chip, so a chip that comes back does not reopen the list. */
   if (serversEntry == null && serversOpen) {
     setServersOpen(false);
@@ -356,7 +357,14 @@ function Bar({
 
   const renderChip = (entry: PaletteEntry) => {
     if (entry.key === SERVERS_KEY) {
-      return <ServersChip key={entry.key} entry={entry} triggerRef={serversTriggerRef} />;
+      return (
+        <ServersChip
+          key={entry.key}
+          entry={entry}
+          count={serversOn}
+          triggerRef={serversTriggerRef}
+        />
+      );
     }
     const menuModes = chipMenuModes(entry.modes);
     return (
