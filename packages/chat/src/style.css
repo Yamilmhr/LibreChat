@@ -125,9 +125,12 @@
   }
 }
 
+/* `direction` alone does not reorder inline content: without the isolation, a right-to-left
+   sentence lays out the parts of `P = \eta A G` from right to left. */
 .katex,
 .katex-display {
   direction: ltr;
+  unicode-bidi: isolate;
 }
 
 /* The Thinking pill's label slot resizes with the popover it opens: same

@@ -92,6 +92,11 @@ code {
   border-radius: 0.3em;
   background: rgb(var(--surface-tertiary));
 }
+/* A formula reads left to right inside a right-to-left sentence. */
+.katex {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
 [data-part='table'] {
   overflow: auto;
   margin: 1em 0;
