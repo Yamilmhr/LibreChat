@@ -51,17 +51,18 @@ const insightsRange = (value: unknown): TInsightsParams['range'] | undefined => 
   return range && validRanges.has(range) ? range : undefined;
 };
 
-const timeZoneValue = (value: unknown): string | undefined => {
-  const timeZone = stringValue(value)?.slice(0, 100);
-  if (!timeZone) {
-    return undefined;
-  }
+export const isTimeZone = (timeZone: string): boolean => {
   try {
     new Intl.DateTimeFormat('en', { timeZone }).format();
-    return timeZone;
+    return true;
   } catch {
-    return undefined;
+    return false;
   }
+};
+
+const timeZoneValue = (value: unknown): string | undefined => {
+  const timeZone = stringValue(value)?.slice(0, 100);
+  return timeZone && isTimeZone(timeZone) ? timeZone : undefined;
 };
 
 /** The deployment's `interface.insights`: `false`, or `{ enabled: false }`, turns the

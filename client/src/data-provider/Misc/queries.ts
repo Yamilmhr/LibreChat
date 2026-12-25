@@ -1,6 +1,6 @@
 import { useRecoilValue } from 'recoil';
-import { QueryKeys, dataService } from 'librechat-data-provider';
 import { useQuery } from '@tanstack/react-query';
+import { QueryKeys, dataService } from 'librechat-data-provider';
 import type { QueryObserverResult, UseQueryOptions } from '@tanstack/react-query';
 import type t from 'librechat-data-provider';
 import store from '~/store';
@@ -29,6 +29,19 @@ export const useGetUserBalance = (
     ...config,
     enabled: (config?.enabled ?? true) === true && queriesEnabled,
   });
+};
+
+/** The signed-in user's own spend, with hours in the browser's time zone. */
+export const useSpendQuery = (
+  days: t.TSpendParams['days'],
+): QueryObserverResult<t.TSpendResponse> => {
+  const queriesEnabled = useRecoilValue<boolean>(store.queriesEnabled);
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  return useQuery<t.TSpendResponse>(
+    [QueryKeys.spend, days, timeZone],
+    () => dataService.getSpend({ days, timeZone }),
+    { refetchOnWindowFocus: false, keepPreviousData: true, enabled: queriesEnabled },
+  );
 };
 
 export const useGetSearchEnabledQuery = (

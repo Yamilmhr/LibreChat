@@ -79,6 +79,8 @@ const transactionSchema: Schema<ITransaction> = new Schema(
 transactionSchema.index({ user: 1, tenantId: 1, conversationId: 1, _id: -1 });
 /** Insights reads a deployment's spend over a time window. */
 transactionSchema.index({ tenantId: 1, createdAt: -1 });
+/** One user's own spend over a time window. */
+transactionSchema.index({ user: 1, createdAt: -1 });
 /** Spend per API key over a time window. */
 transactionSchema.index(
   { tenantId: 1, keyId: 1, createdAt: -1 },

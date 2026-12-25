@@ -1427,6 +1427,25 @@ export type TBalanceResponse = {
   allottedAt?: Date | string;
 };
 
+/** Spend windows the signed-in user can ask for, in days. */
+export const SPEND_DAYS = [7, 30, 90] as const;
+
+export type TSpendParams = {
+  days?: (typeof SPEND_DAYS)[number];
+  /** The IANA time zone the hours are counted in; UTC when absent. */
+  timeZone?: string;
+};
+
+/** What the signed-in user spent. Refills and top-ups are not spend and are not in it. */
+export type TSpendResponse = {
+  days: number;
+  /** Credits by weekday and hour: seven rows of 24, Sunday first. */
+  heatmap: number[][];
+  /** Most credits first. `model` is null for spend recorded without one. */
+  models: Array<{ model: string | null; credits: number; tokens: number }>;
+  total: number;
+};
+
 /* -------------------------------------------------------------------------- */
 /* Skill UI extensions (not yet persisted — phase 2 backend will fill these)  */
 /* -------------------------------------------------------------------------- */

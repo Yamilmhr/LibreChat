@@ -67,6 +67,7 @@ import CodeEnvironments from './CodeEnvironments';
 import Review from '~/components/Balance/Review';
 import About from '../SettingsTabs/About/About';
 import TopUp from '~/components/Balance/TopUp';
+import Spend from '~/components/Balance/Spend';
 import ApiKeys from '../SettingsTabs/ApiKeys';
 import MemoryToggle from './MemoryToggle';
 import DisplayName from './DisplayName';
@@ -896,6 +897,15 @@ export const registry: SettingEntry[] = [
     keywords: ['balance', 'usage', 'tokens', 'اعتبار', 'موجودی', 'مصرف'],
     show: (ctx) => ctx.balanceEnabled,
     Component: TokenCredits,
+  },
+  {
+    id: 'spend',
+    tab: ACCOUNT,
+    section: 'billing',
+    labelKey: 'com_ui_settings_label_spend',
+    keywords: ['usage', 'models', 'heatmap', 'history', 'مصرف', 'مدل', 'اعتبار'],
+    show: (ctx) => ctx.balanceEnabled,
+    Component: Spend,
   },
   {
     id: 'autoRefill',

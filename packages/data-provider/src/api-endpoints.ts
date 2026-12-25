@@ -88,6 +88,8 @@ export const userName = () => `${user()}/name`;
 export const userPreferences = () => `${user()}/preferences`;
 
 export const balance = () => `${BASE_URL}/api/balance`;
+export const spend = (params: Record<string, unknown> = {}) =>
+  `${balance()}/usage${buildQuery(params)}`;
 
 export const userPlugins = () => `${BASE_URL}/api/user/plugins`;
 
