@@ -38,7 +38,11 @@ const ctx: SettingsContextValue = {
   analyticsConfigured: false,
 };
 
-function setup(extra: Partial<SettingsContextValue> = {}, query = '') {
+function setup(
+  extra: Partial<SettingsContextValue> = {},
+  query = '',
+  props: { stacked?: boolean; count?: number } = {},
+) {
   const onQueryChange = jest.fn();
   render(
     <Tabs.Root value={SettingsTabValues.GENERAL}>
@@ -47,6 +51,7 @@ function setup(extra: Partial<SettingsContextValue> = {}, query = '') {
         query={query}
         onQueryChange={onQueryChange}
         onSelectTab={jest.fn()}
+        {...props}
       />
     </Tabs.Root>,
   );
@@ -120,5 +125,30 @@ describe('Sidebar', () => {
   it('hides the clear button when the query is empty', () => {
     setup({}, '');
     expect(screen.queryByRole('button', { name: /clear search/i })).not.toBeInTheDocument();
+  });
+
+  it('announces how many settings match, and nothing without a query', () => {
+    setup({}, 'theme', { count: 1 });
+    expect(screen.getByRole('status')).toHaveTextContent('1 match');
+  });
+
+  it('keeps the status empty while nothing is searched for', () => {
+    setup();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('keeps the search behind a button when stacked, and gives focus back on Escape', async () => {
+    setup({}, '', { stacked: true });
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Search settings' }));
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search settings' })).toHaveFocus();
+  });
+
+  it('shows the search field while a query is active, even when stacked', () => {
+    setup({}, 'theme', { stacked: true, count: 2 });
+    expect(screen.getByRole('textbox')).toHaveValue('theme');
   });
 });

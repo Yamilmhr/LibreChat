@@ -4170,6 +4170,8 @@
   "com_ui_settings_label_revoke_keys": "Revoke all provider API keys",
   "com_ui_settings_label_shared_links": "Shared chats",
   "com_ui_settings_label_voice": "Voice",
+  "com_ui_settings_match_count_one": "{{count}} match",
+  "com_ui_settings_match_count_other": "{{count}} matches",
   "com_ui_settings_no_results": "No settings match your search",
   "com_ui_settings_results_aria": "Search results",
   "com_ui_settings_search_placeholder": "Search settings",

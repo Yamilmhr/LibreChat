@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { X, ChevronLeft } from 'lucide-react';
 import { SettingsTabValues } from 'librechat-data-provider';
@@ -14,7 +14,9 @@ import type { SectionId, SettingsTab } from './types';
 import type { TDialogProps } from '~/common';
 import { useSettingsContext } from './context';
 import { useSettledShow } from './transition';
+import { filterSettings } from './search';
 import { useLocalize } from '~/hooks';
+import { registry } from './registry';
 import Sidebar from './Sidebar';
 import Content from './Content';
 import { TABS } from './types';
@@ -89,6 +91,10 @@ export default function SettingsDialog({
   }, [open, onAfterLeave]);
 
   const searching = query.trim().length > 0;
+  const results = useMemo(
+    () => (searching ? filterSettings(registry, query, ctx, localize) : null),
+    [searching, query, ctx, localize],
+  );
   const inDetail = isSmallScreen && mobileDetail && !searching;
   const showSidebar = !isSmallScreen || !inDetail;
   const showContent = !isSmallScreen || inDetail || searching;
@@ -252,6 +258,7 @@ export default function SettingsDialog({
                     <Sidebar
                       ctx={ctx}
                       query={query}
+                      count={results?.length}
                       onQueryChange={setQuery}
                       onSelectTab={selectTab}
                       showChevron={isSmallScreen}
@@ -262,7 +269,7 @@ export default function SettingsDialog({
                   {showContent && (
                     <div className={cn('flex-1 overflow-y-auto', !isSmallScreen && 'pe-1')}>
                       {searching ? (
-                        <Content activeTab={effectiveTab} query={query} ctx={ctx} />
+                        <Content activeTab={effectiveTab} results={results} ctx={ctx} />
                       ) : (
                         <Tabs.Content
                           value={effectiveTab}
@@ -271,7 +278,7 @@ export default function SettingsDialog({
                         >
                           <Content
                             activeTab={effectiveTab}
-                            query={query}
+                            results={null}
                             ctx={ctx}
                             initialSection={activeTab === initialTab ? initialSection : undefined}
                             scrollKey={scrollKey}

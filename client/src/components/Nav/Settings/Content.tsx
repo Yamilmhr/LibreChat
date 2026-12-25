@@ -1,6 +1,6 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { SettingsContextValue, SettingsTab, SettingEntry, SectionId } from './types';
-import { filterSettings } from './search';
+import type { SearchResult } from './search';
 import { useLocalize } from '~/hooks';
 import { registry } from './registry';
 import Section from './Section';
@@ -8,7 +8,8 @@ import { TABS } from './types';
 
 interface ContentProps {
   activeTab: SettingsTab;
-  query: string;
+  /** What the search found, or null while nothing is searched for. */
+  results: SearchResult[] | null;
   ctx: SettingsContextValue;
   initialSection?: SectionId;
   scrollKey?: number;
@@ -20,7 +21,7 @@ function visible(entry: SettingEntry, ctx: SettingsContextValue): boolean {
 
 export default function Content({
   activeTab,
-  query,
+  results,
   ctx,
   initialSection,
   scrollKey = 0,
@@ -35,16 +36,11 @@ export default function Content({
       targetRef.current.scrollIntoView({ block: 'start' });
       scrolledKeyRef.current = scrollKey;
     }
-  }, [activeTab, initialSection, query, ctx, scrollKey]);
-
-  const results = useMemo(
-    () => (query.trim() ? filterSettings(registry, query, ctx, localize) : null),
-    [query, ctx, localize],
-  );
+  }, [activeTab, initialSection, results, ctx, scrollKey]);
 
   if (results !== null) {
     return (
-      <div aria-label={localize('com_ui_settings_results_aria')} aria-live="polite">
+      <div aria-label={localize('com_ui_settings_results_aria')}>
         {results.length === 0 ? (
           <p className="text-text-secondary p-2 text-sm">
             {localize('com_ui_settings_no_results')}

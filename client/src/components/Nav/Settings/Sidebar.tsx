@@ -1,3 +1,6 @@
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Button } from '@librechat/client';
 import * as Tabs from '@radix-ui/react-tabs';
 import { Search, X, ChevronRight } from 'lucide-react';
 import type { SettingsContextValue, SettingsTab } from './types';
@@ -8,17 +11,20 @@ import { cn } from '~/utils';
 interface SidebarProps {
   ctx: SettingsContextValue;
   query: string;
+  /** How many settings the query found; absent while nothing is searched for. */
+  count?: number;
   onQueryChange: (q: string) => void;
   onSelectTab: (tab: SettingsTab) => void;
   showChevron?: boolean;
   hideTabs?: boolean;
-  /** Stacked above the content pane rather than beside it. */
+  /** Stacked above the content pane rather than beside it. The search then waits behind a button. */
   stacked?: boolean;
 }
 
 export default function Sidebar({
   ctx,
   query,
+  count,
   onQueryChange,
   onSelectTab,
   showChevron = false,
@@ -26,6 +32,18 @@ export default function Sidebar({
   stacked = false,
 }: SidebarProps) {
   const localize = useLocalize();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const collapsed = stacked && !expanded && query.length === 0;
+  const expand = () => {
+    flushSync(() => setExpanded(true));
+    inputRef.current?.focus();
+  };
+  const collapse = () => {
+    flushSync(() => setExpanded(false));
+    toggleRef.current?.focus();
+  };
   const tabs = TABS.filter((t) => !t.show || t.show(ctx));
 
   return (
@@ -36,37 +54,73 @@ export default function Sidebar({
         stacked && !hideTabs && 'flex-1',
       )}
     >
-      <div className="relative shrink-0">
-        <Search
-          className="text-text-tertiary pointer-events-none absolute inset-s-2 top-1/2 h-4 w-4 -translate-y-1/2"
-          aria-hidden="true"
-        />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && query.length > 0) {
+      {collapsed ? (
+        <Button
+          ref={toggleRef}
+          variant="quiet"
+          size="icon"
+          className="shrink-0 self-end"
+          aria-label={localize('com_ui_settings_search_placeholder')}
+          aria-expanded={false}
+          onClick={expand}
+        >
+          <Search className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      ) : (
+        <div className="relative shrink-0">
+          <Search
+            className="text-text-tertiary pointer-events-none absolute inset-s-2 top-1/2 h-4 w-4 -translate-y-1/2"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape' || (query.length === 0 && !stacked)) {
+                return;
+              }
               e.preventDefault();
               e.stopPropagation();
-              onQueryChange('');
-            }
-          }}
-          placeholder={localize('com_ui_settings_search_placeholder')}
-          aria-label={localize('com_ui_settings_search_placeholder')}
-          className="bg-surface-secondary text-text-primary w-full rounded-lg py-2 ps-8 pe-8 text-sm focus-visible:outline-hidden"
-        />
-        {query.length > 0 && (
-          <button
-            type="button"
-            onClick={() => onQueryChange('')}
-            aria-label={localize('com_ui_clear_search')}
-            className="text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:ring-text-primary absolute inset-e-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        )}
-      </div>
+              if (query.length > 0) {
+                onQueryChange('');
+                return;
+              }
+              collapse();
+            }}
+            onBlur={() => {
+              if (stacked && query.length === 0) {
+                setExpanded(false);
+              }
+            }}
+            placeholder={localize('com_ui_settings_search_placeholder')}
+            aria-label={localize('com_ui_settings_search_placeholder')}
+            ref={inputRef}
+            className="bg-surface-secondary text-text-primary w-full rounded-lg py-2 ps-8 pe-8 text-sm focus-visible:outline-hidden"
+          />
+          {query.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                inputRef.current?.focus();
+                onQueryChange('');
+              }}
+              aria-label={localize('com_ui_clear_search')}
+              className="text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-visible:ring-text-primary absolute inset-e-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+      {/* Mounted before the first count, or the first one is not announced. */}
+      <p
+        role="status"
+        aria-live="polite"
+        className="text-text-secondary shrink-0 px-2 text-xs empty:sr-only"
+      >
+        {count != null && localize('com_ui_settings_match_count', { count })}
+      </p>
       {!hideTabs && (
         <Tabs.List
           aria-label={localize('com_nav_settings')}

@@ -1,21 +1,17 @@
 import type { SettingEntry, SettingsContextValue } from './types';
+import { score } from '~/components/Nav/Palette/match';
+import { TABS } from './types';
 
-export function normalize(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+interface Haystack {
+  label: string;
+  /** The heading the setting sits under, so searching for a section lists what is in it. */
+  section?: string;
+  keywords?: string[];
 }
 
-export function matchesQuery(
-  query: string,
-  haystack: { label: string; keywords?: string[] },
-): boolean {
-  const q = normalize(query);
-  if (q.length === 0) {
-    return true;
-  }
-  if (normalize(haystack.label).includes(q)) {
-    return true;
-  }
-  return (haystack.keywords ?? []).some((k) => normalize(k).includes(q));
+/** Whether every word of the query is in the setting's name, its section or its keywords. */
+export function matchesQuery(query: string, { label, section = '', keywords = [] }: Haystack) {
+  return score([label, section, ...keywords].join(' '), query) > 0;
 }
 
 export interface SearchResult {
@@ -35,7 +31,15 @@ export function filterSettings(
       continue;
     }
     const label = localize(entry.labelKey);
-    if (matchesQuery(query, { label, keywords: entry.keywords })) {
+    const section = TABS.find((tab) => tab.id === entry.tab)?.sections.find(
+      ({ id }) => id === entry.section,
+    );
+    const haystack = {
+      label,
+      section: section && localize(section.labelKey),
+      keywords: entry.keywords,
+    };
+    if (matchesQuery(query, haystack)) {
       results.push({ entry, label });
     }
   }

@@ -5,15 +5,16 @@ import { render, screen, waitFor } from 'test/layout-test-utils';
 import SettingsDialog from '../Dialog';
 
 jest.mock('../Content', () =>
-  jest.fn(({ activeTab, query }: { activeTab: string; query: string; ctx: unknown }) =>
-    query.trim() ? (
-      <div aria-label="Search results" aria-live="polite" />
-    ) : (
-      <div>
-        <h3 data-testid="active-tab-heading">{activeTab}</h3>
-        <h3>Appearance</h3>
-      </div>
-    ),
+  jest.fn(
+    ({ activeTab, results }: { activeTab: string; results: unknown[] | null; ctx: unknown }) =>
+      results != null ? (
+        <div aria-label="Search results" aria-live="polite" />
+      ) : (
+        <div>
+          <h3 data-testid="active-tab-heading">{activeTab}</h3>
+          <h3>Appearance</h3>
+        </div>
+      ),
   ),
 );
 
