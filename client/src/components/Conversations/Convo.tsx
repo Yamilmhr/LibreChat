@@ -469,6 +469,7 @@ function Conversation({
           isUnseen={isUnseen}
           isGenerating={isGenerating}
           title={displayTitle}
+          updatedAt={conversation.updatedAt}
           tile={workspace}
           onRename={handleRename}
           isSmallScreen={isSmallScreen}

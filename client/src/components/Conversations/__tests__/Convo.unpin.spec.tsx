@@ -15,6 +15,10 @@ jest.mock('@librechat/client', () => ({
   useToastContext: () => ({ showToast: jest.fn() }),
   Spinner: () => <div data-testid="spinner" />,
   TooltipAnchor: ({ render: trigger }: { render: React.ReactNode }) => trigger,
+  HoverCard: ({ children }: { children: React.ReactNode }) => children,
+  HoverCardTrigger: ({ children }: { children: React.ReactNode }) => children,
+  HoverCardPortal: () => null,
+  HoverCardContent: () => null,
   /* Stands in for the shared primitive: the row's actions compose through it,
    * so it has to pass its props to a real button for these assertions. */
   Button: ({

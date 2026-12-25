@@ -34,12 +34,15 @@ export default function ExportModal({
   onOpenChange,
   conversation,
   triggerRef,
+  screenshot = true,
   children,
 }: {
   open: boolean;
   conversation: TConversation | null;
   onOpenChange: React.Dispatch<React.SetStateAction<boolean>>;
   triggerRef?: React.RefObject<HTMLButtonElement>;
+  /** Whether the chat is on screen, which a picture of it needs. */
+  screenshot?: boolean;
   children?: React.ReactNode;
 }) {
   const localize = useLocalize();
@@ -77,8 +80,12 @@ export default function ExportModal({
   const exportOptionsSupport = supportsOptions(type);
 
   const options = useMemo(
-    () => (canExportWord ? [WORD_OPTION, ...TYPE_OPTIONS] : TYPE_OPTIONS),
-    [canExportWord],
+    () =>
+      [WORD_OPTION, ...TYPE_OPTIONS].filter(
+        ({ value }) =>
+          (value !== 'docx' || canExportWord) && (value !== 'screenshot' || screenshot),
+      ),
+    [canExportWord, screenshot],
   );
 
   const { exportConversation, isExporting } = useExportConversation({

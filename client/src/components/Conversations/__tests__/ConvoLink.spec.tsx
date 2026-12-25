@@ -1,23 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
-
-type TooltipAnchorMockProps = {
-  description: string;
-  side?: string;
-  showOnHover?: boolean | ((event: React.MouseEvent) => boolean);
-  onFocusVisible?: (event: React.FocusEvent) => void;
-  render?: React.ReactElement;
-};
-
-let latestTooltipProps: TooltipAnchorMockProps | null = null;
-
-jest.mock('@librechat/client', () => ({
-  TooltipAnchor: (props: TooltipAnchorMockProps) => {
-    latestTooltipProps = props;
-    return props.render ?? null;
-  },
-}));
-
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import ConvoLink from '../ConvoLink';
 
 const mockLocalize = (key: string, options?: Record<string, unknown>) => {
@@ -88,7 +70,6 @@ function stubTitleWidths(viewportWidth: number, textWidth: number) {
 
 describe('ConvoLink', () => {
   beforeEach(() => {
-    latestTooltipProps = null;
     mockMatchMedia(false);
   });
 
@@ -101,7 +82,7 @@ describe('ConvoLink', () => {
     ['empty string', ''],
     ['spaces only', '   '],
     ['tabs and newlines', '\t \n '],
-  ])('falls back to Untitled for %s in text, aria-label, and tooltip', (_label, title) => {
+  ])('falls back to Untitled for %s in text and aria-label', (_label, title) => {
     render(
       <ConvoLink {...baseProps} title={title}>
         <span data-testid="icon" />
@@ -110,7 +91,6 @@ describe('ConvoLink', () => {
 
     const button = screen.getByRole('button', { name: 'Untitled conversation' });
     expect(button).toHaveTextContent('Untitled');
-    expect(latestTooltipProps?.description).toBe('Untitled');
   });
 
   it('animates overflowing hovered titles via synced WAAPI transform and fade opacity with zero rAF loop or dataset mutations', () => {
@@ -176,37 +156,58 @@ describe('ConvoLink', () => {
     }
   });
 
-  it('enables TooltipAnchor hover and keyboard focus only when the title actually overflows', () => {
-    const rectSpy = stubTitleWidths(200, 120);
-    const { rerender } = render(
-      <ConvoLink {...baseProps} title="Short title">
-        <span />
-      </ConvoLink>,
-    );
+  describe('title card', () => {
+    const title = 'A long title the row cuts short';
+    const setup = (props = {}) =>
+      render(
+        <ConvoLink {...baseProps} title={title} updatedAt="2026-03-04T10:20:00.000Z" {...props}>
+          <span />
+        </ConvoLink>,
+      );
+    const hover = () => {
+      fireEvent.pointerEnter(screen.getByRole('button'), { pointerType: 'mouse' });
+      act(() => jest.advanceTimersByTime(600));
+    };
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
 
-    const showOnHover = latestTooltipProps?.showOnHover as (e: React.MouseEvent) => boolean;
-    expect(showOnHover({} as React.MouseEvent)).toBe(false);
-    const nonOverflowFocus = { preventDefault: jest.fn() } as unknown as React.FocusEvent;
-    latestTooltipProps?.onFocusVisible?.(nonOverflowFocus);
-    expect(nonOverflowFocus.preventDefault).toHaveBeenCalledTimes(1);
+    it('shows the full title and when the chat last changed', () => {
+      stubTitleWidths(120, 260);
+      setup();
+      hover();
+      expect(screen.getAllByText(title)).toHaveLength(2);
+      expect(document.querySelector('time')).toHaveAttribute(
+        'datetime',
+        '2026-03-04T10:20:00.000Z',
+      );
+    });
 
-    rectSpy.mockRestore();
-    const overflowSpy = stubTitleWidths(120, 260);
-    rerender(
-      <ConvoLink {...baseProps} title="Extremely long overflowing title">
-        <span />
-      </ConvoLink>,
-    );
+    it('stays away from a title that fits', () => {
+      stubTitleWidths(200, 120);
+      setup();
+      hover();
+      expect(screen.getAllByText(title)).toHaveLength(1);
+    });
 
-    const overflowHover = latestTooltipProps?.showOnHover as (e: React.MouseEvent) => boolean;
-    expect(overflowHover({} as React.MouseEvent)).toBe(true);
-    const overflowFocus = { preventDefault: jest.fn() } as unknown as React.FocusEvent;
-    latestTooltipProps?.onFocusVisible?.(overflowFocus);
-    expect(overflowFocus.preventDefault).not.toHaveBeenCalled();
-    overflowSpy.mockRestore();
+    it('gives way to the menu of the row, and does not come back when it closes', () => {
+      stubTitleWidths(120, 260);
+      const row = (isPopoverActive: boolean) => (
+        <ConvoLink {...baseProps} title={title} isPopoverActive={isPopoverActive}>
+          <span />
+        </ConvoLink>
+      );
+      const { rerender } = render(row(false));
+      hover();
+      expect(screen.getAllByText(title)).toHaveLength(2);
+      rerender(row(true));
+      expect(screen.getAllByText(title)).toHaveLength(1);
+      rerender(row(false));
+      act(() => jest.advanceTimersByTime(600));
+      expect(screen.getAllByText(title)).toHaveLength(1);
+    });
   });
 
-  it('skips marquee animation under prefers-reduced-motion while still offering overflow tooltip', () => {
+  it('skips marquee animation under prefers-reduced-motion', () => {
     mockMatchMedia(true);
     const rectSpy = stubTitleWidths(120, 260);
     const animateMock = jest.fn();
@@ -221,8 +222,6 @@ describe('ConvoLink', () => {
       );
 
       expect(animateMock).not.toHaveBeenCalled();
-      const showOnHover = latestTooltipProps?.showOnHover as (e: React.MouseEvent) => boolean;
-      expect(showOnHover({} as React.MouseEvent)).toBe(true);
     } finally {
       HTMLElement.prototype.animate = originalAnimate;
       rectSpy.mockRestore();

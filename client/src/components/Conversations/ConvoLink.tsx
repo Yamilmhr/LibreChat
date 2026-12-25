@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { TooltipAnchor } from '@librechat/client';
+import { HoverCard, HoverCardTrigger } from '@librechat/client';
 import type { TOptions } from 'i18next';
 import type { TranslationKeys } from '~/hooks/useLocalize';
+import { isRtlElement } from '~/hooks/Nav/useDirection';
+import TitleCard from './TitleCard';
 import { cn } from '~/utils';
 
 interface ConvoLinkProps {
@@ -14,6 +16,8 @@ interface ConvoLinkProps {
   isGenerating?: boolean;
   title: string | null;
   subtitle?: string;
+  /** When the chat last changed, shown with the full title of one too long for the row. */
+  updatedAt?: string;
   /** Lays the link out as the body of a workspace page row. */
   tile?: boolean;
   onRename: () => void;
@@ -32,6 +36,7 @@ const TITLE_START_DELAY_MS = 600;
 const TITLE_HOLD_MS = 2000;
 const TITLE_REVEAL_MS = 800;
 const OVERFLOW_TOLERANCE_PX = 1;
+const PREVIEW_DELAY_MS = 500;
 
 /** Legacy engines expose only `addListener` on MediaQueryList. */
 const observeMediaQuery = (query: MediaQueryList, onChange: () => void) => {
@@ -44,6 +49,18 @@ const observeMediaQuery = (query: MediaQueryList, onChange: () => void) => {
   return () => query.removeListener(onChange);
 };
 
+/** How much of the row lies after its link: the menu button and any badges, which a card placed
+ *  beside the link must not cover. */
+const trailingWidth = (title: HTMLElement | null) => {
+  const link = title?.closest('[data-conversation-link]');
+  const row = link?.closest('[data-conversation-id]');
+  if (!link || !row) {
+    return 0;
+  }
+  const [inner, outer] = [link.getBoundingClientRect(), row.getBoundingClientRect()];
+  return Math.max(0, isRtlElement(link) ? inner.left - outer.left : outer.right - inner.right);
+};
+
 const ConvoLink: React.FC<ConvoLinkProps> = ({
   isActiveConvo,
   isPopoverActive,
@@ -53,6 +70,7 @@ const ConvoLink: React.FC<ConvoLinkProps> = ({
   isGenerating = false,
   title,
   subtitle,
+  updatedAt,
   tile = false,
   onRename,
   isSmallScreen,
@@ -61,6 +79,12 @@ const ConvoLink: React.FC<ConvoLinkProps> = ({
   describedBy,
   children,
 }) => {
+  const [preview, setPreview] = useState(false);
+  const [clearance, setClearance] = useState(0);
+  /** Dropped rather than only hidden: a card kept behind the menu would come back when it closes. */
+  if (preview && isPopoverActive) {
+    setPreview(false);
+  }
   const [isOverflowing, setIsOverflowing] = useState(false);
   const titleRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -180,16 +204,28 @@ const ConvoLink: React.FC<ConvoLinkProps> = ({
   }
 
   return (
-    <TooltipAnchor
-      description={displayTitle}
-      side="top"
-      showOnHover={hasTitleOverflow}
-      onFocusVisible={(event) => {
-        if (!hasTitleOverflow()) {
-          event.preventDefault();
+    <HoverCard
+      open={preview}
+      openDelay={PREVIEW_DELAY_MS}
+      closeDelay={100}
+      onOpenChange={(open) => {
+        setPreview(open && !isPopoverActive && hasTitleOverflow());
+        /** Kept while the card fades out, or it would slide over the button being pressed. */
+        if (open) {
+          setClearance(trailingWidth(titleRef.current));
         }
       }}
-      render={
+    >
+      <HoverCardTrigger
+        asChild
+        onFocus={(event) => {
+          /** A press focuses the row too, and has already opened the chat. */
+          if (!event.currentTarget.matches(':focus-visible')) {
+            event.preventDefault();
+          }
+        }}
+        onPointerDown={() => setPreview(false)}
+      >
         <button
           type="button"
           data-conversation-link=""
@@ -252,8 +288,9 @@ const ConvoLink: React.FC<ConvoLinkProps> = ({
             )}
           </span>
         </button>
-      }
-    />
+      </HoverCardTrigger>
+      <TitleCard title={displayTitle} updatedAt={updatedAt} clearance={clearance} />
+    </HoverCard>
   );
 };
 

@@ -3,13 +3,24 @@ import { useAtomValue } from 'jotai';
 import * as Ariakit from '@ariakit/react';
 import { DropdownPopup, Spinner } from '@librechat/client';
 import { sideChatAvailableAtom } from '@librechat/chat/react';
-import { Ellipsis, Archive, ArchiveRestore, Mail, PanelRight, Pen, Pin, Trash } from 'lucide-react';
+import {
+  Pen,
+  Pin,
+  Mail,
+  Trash,
+  Upload,
+  Archive,
+  Ellipsis,
+  PanelRight,
+  ArchiveRestore,
+} from 'lucide-react';
 import type { MouseEvent } from 'react';
 import type { ConvoMenuHandlers, ConvoMenuLoading } from './Controller';
 import useDrawerViewport from '~/hooks/Nav/useDrawerViewport';
 import { cn, rowActionClasses } from '~/utils';
 import ConvoMenuController from './Controller';
 import DeleteButton from './DeleteButton';
+import ExportItem from './ExportItem';
 import { useLocalize } from '~/hooks';
 
 const IDLE: ConvoMenuLoading = { pin: false, archive: false, delete: false };
@@ -71,13 +82,16 @@ function ConvoOptions({
   const menuId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const exportRef = useRef<HTMLButtonElement>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   /* Every row the pointer reaches mounts this trigger and keeps it, so the trigger stays the
      same element across the row's hover. What the menu does is kept off it until the menu is
      first used: opened, shift-held for the quick actions, or asked to delete. From then on it
      stays, because a request it started has to land in the handlers that made it. */
-  const showQuickActions = isShiftHeld && isActiveConvo && !isPopoverActive && !showDeleteDialog;
+  const showQuickActions =
+    isShiftHeld && isActiveConvo && !isPopoverActive && !showDeleteDialog && !exporting;
   const [armed, setArmed] = useState(false);
   if (!armed && (isPopoverActive || showDeleteDialog || showQuickActions)) {
     setArmed(true);
@@ -146,6 +160,16 @@ function ConvoOptions({
         icon: <Pen className="icon-sm text-text-primary me-2" aria-hidden="true" />,
       },
       {
+        label: localize('com_endpoint_export'),
+        onClick: () => setExporting(true),
+        show: conversationId != null,
+        icon: <Upload className="icon-sm text-text-primary me-2" aria-hidden="true" />,
+        ariaHasPopup: 'dialog' as const,
+        hideOnClick: false,
+        ref: exportRef,
+        render: (props) => <button {...props} />,
+      },
+      {
         label: localize(isArchived ? 'com_ui_unarchive' : 'com_ui_archive'),
         onClick: handleArchiveClick,
         hideOnClick: false,
@@ -165,6 +189,7 @@ function ConvoOptions({
     ],
     [
       localize,
+      conversationId,
       isPinned,
       isUnseen,
       isActiveConvo,
@@ -271,6 +296,15 @@ function ConvoOptions({
         }
         items={dropdownItems}
       />
+      {exporting && conversationId && (
+        <ExportItem
+          title={title}
+          isActive={isActiveConvo}
+          triggerRef={exportRef}
+          conversationId={conversationId}
+          onClose={() => setExporting(false)}
+        />
+      )}
       {showDeleteDialog && (
         <DeleteButton
           title={title ?? ''}

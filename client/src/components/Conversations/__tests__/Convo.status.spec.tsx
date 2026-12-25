@@ -17,6 +17,10 @@ jest.mock('@librechat/client', () => ({
     <button {...props}>{children}</button>
   ),
   TooltipAnchor: ({ render: trigger }: { render?: React.ReactElement }) => trigger ?? null,
+  HoverCard: ({ children }: { children: React.ReactNode }) => children,
+  HoverCardTrigger: ({ children }: { children: React.ReactNode }) => children,
+  HoverCardPortal: () => null,
+  HoverCardContent: () => null,
 }));
 
 jest.mock('~/hooks', () => ({
