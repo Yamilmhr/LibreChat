@@ -63,6 +63,25 @@ marketplace:
 registration:
   socialLogins: []
 
+# Voice. The microphone and Read aloud work in the browser with no key and no setting here: speech
+# goes to the browser's own service, and each person picks the language to dictate in under
+# Settings > Speech (the browser's language otherwise). The microphone needs HTTPS. For
+# browsers without that service, add an OpenAI-compatible provider: put STT_API_KEY and
+# TTS_API_KEY in .env, uncomment the block, and choose External in Settings > Speech.
+# speech:
+#   stt:
+#     openai:
+#       url: 'https://PROVIDER/v1/audio/transcriptions'
+#       apiKey: '${STT_API_KEY}'
+#       model: 'MODEL'
+#       language: 'fa' # used when the reader has not chosen one
+#   tts:
+#     openai:
+#       url: 'https://PROVIDER/v1/audio/speech'
+#       apiKey: '${TTS_API_KEY}'
+#       model: 'MODEL'
+#       voices: ['VOICE']
+
 # Paper search (the scholar service in docker-compose.yml). LibreChat blocks MCP servers on
 # private addresses unless listed here; this one is our own container.
 mcpSettings:

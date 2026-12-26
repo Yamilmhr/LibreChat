@@ -173,6 +173,14 @@ const useSpeechToTextBrowser = (
     }
   }, [listening, owns, setOwns]);
 
+  /** Refusing the microphone ends the take with nothing on screen to say why. */
+  useEffect(() => {
+    if (owns && !isMicrophoneAvailable) {
+      setOwns(false);
+      showToast({ message: localize('com_ui_microphone_blocked'), status: 'error' });
+    }
+  }, [owns, isMicrophoneAvailable, setOwns, showToast, localize]);
+
   const startRecording = useCallback(
     (takeId?: number) => {
       activeTakeIdRef.current = takeId;
@@ -187,10 +195,7 @@ const useSpeechToTextBrowser = (
       }
 
       if (!isMicrophoneAvailable) {
-        showToast({
-          message: localize('com_ui_microphone_unavailable'),
-          status: 'error',
-        });
+        showToast({ message: localize('com_ui_microphone_blocked'), status: 'error' });
         return;
       }
 

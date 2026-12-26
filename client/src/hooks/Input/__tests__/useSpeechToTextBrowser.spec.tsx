@@ -18,6 +18,8 @@ let mockFinalTranscript = '';
 let mockDeliverFinal: (transcript: string) => void = () => undefined;
 /** Whether the hook last asked the library to collect what the page's recognizer hears. */
 let mockTranscribing: boolean | undefined;
+let mockSetMicrophone: (available: boolean) => void = () => undefined;
+const mockShowToast = jest.fn();
 
 jest.mock('react-speech-recognition', () => {
   const { useState } = jest.requireActual<typeof import('react')>('react');
@@ -31,13 +33,15 @@ jest.mock('react-speech-recognition', () => {
     useSpeechRecognition: (options?: { transcribing?: boolean }) => {
       const [finalTranscript, setFinalTranscript] = useState(mockFinalTranscript);
       mockDeliverFinal = setFinalTranscript;
+      const [isMicrophoneAvailable, setMicrophone] = useState(true);
+      mockSetMicrophone = setMicrophone;
       mockTranscribing = options?.transcribing;
       return {
         listening: true,
         finalTranscript,
         interimTranscript: '',
         resetTranscript: mockResetTranscript,
-        isMicrophoneAvailable: true,
+        isMicrophoneAvailable,
         browserSupportsSpeechRecognition: true,
       };
     },
@@ -45,7 +49,7 @@ jest.mock('react-speech-recognition', () => {
 });
 
 jest.mock('@librechat/client', () => ({
-  useToastContext: () => ({ showToast: jest.fn() }),
+  useToastContext: () => ({ showToast: mockShowToast }),
 }));
 
 jest.mock('librechat-data-provider/react-query', () => ({
@@ -193,6 +197,22 @@ describe('useSpeechToTextBrowser', () => {
     });
     recording.unmount();
     expect(mockAbortListening).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so once when the microphone is refused, and lets the take go', () => {
+    const { result } = setup();
+    act(() => mockSetMicrophone(true));
+    act(() => {
+      result.current.startRecording(4);
+    });
+    expect(mockShowToast).not.toHaveBeenCalled();
+    act(() => mockSetMicrophone(false));
+    expect(mockShowToast).toHaveBeenCalledTimes(1);
+    expect(mockShowToast).toHaveBeenCalledWith({
+      message: 'com_ui_microphone_blocked',
+      status: 'error',
+    });
+    expect(result.current.isListening).toBe(false);
   });
 
   /* `abortListening` is optional on the recogniser module, and stopping still
