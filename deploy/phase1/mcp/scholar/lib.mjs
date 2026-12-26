@@ -376,6 +376,10 @@ export async function citeDoi(fetch, doi, style, opts) {
     throw new LookupError(`doi.org answered ${response.status}`);
   }
   const text = (await response.text()).trim();
+  if (!text) {
+    // DataCite answers 204 when the DOI exists but carries no metadata.
+    throw new LookupError(`${doi} is registered, but without details to cite`);
+  }
   if (/^<(?:!doctype|!--|html|\?xml)/i.test(text)) {
     throw new LookupError('doi.org returned a web page instead of a citation');
   }

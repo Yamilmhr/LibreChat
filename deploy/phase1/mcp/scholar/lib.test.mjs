@@ -417,3 +417,10 @@ test('lookupDoi asks doi.org when Crossref is out of order', async () => {
       : new Response('', { status: 503 });
   assert.equal((await lookupDoi(fetch, '10.5281/zenodo.1', opts)).title, 'From DataCite');
 });
+
+test('a DOI registered without metadata is not reported as invented', async () => {
+  const fetch = async (url) =>
+    new Response(null, { status: url.startsWith('https://doi.org/') ? 204 : 404 });
+  await assert.rejects(citeDoi(fetch, '10.1/x', 'apa', opts), /registered, but without/);
+  await assert.rejects(lookupDoi(fetch, '10.1/x', opts), /no readable record/);
+});
