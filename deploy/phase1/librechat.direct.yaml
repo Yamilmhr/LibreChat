@@ -1,0 +1,384 @@
+# Each provider's own API: put a key in .env and that provider appears in the model menu; a
+# provider without a key stays hidden. After changing .env: docker compose up -d --force-recreate api
+#
+#   .env variable       In the menu   Get a key at
+#   OPENAI_API_KEY      OpenAI        platform.openai.com
+#   ANTHROPIC_API_KEY   Anthropic     platform.claude.com
+#   GOOGLE_KEY          Google        aistudio.google.com
+#   DEEPSEEK_API_KEY    DeepSeek      platform.deepseek.com
+#   QWEN_API_KEY        Qwen          modelstudio.console.alibabacloud.com (Singapore)
+#   KIMI_API_KEY        Kimi          platform.kimi.ai
+#   MUSE_API_KEY        Muse          dev.meta.ai
+#   MINIMAX_API_KEY     MiniMax       platform.minimax.io
+#
+# Model IDs appear in endpoints (models, titleModel) and in modelSpecs (preset, fallbacks).
+# Reference for every key: librechat.example.yaml at the repo root.
+version: 1.3.19
+cache: true
+
+interface:
+  # First visit opens in English whatever the browser's language; each user can switch to
+  # Persian in Settings > General > Language, and that choice is remembered.
+  defaultLanguage: en
+  # House palette over LibreChat's defaults: a white reading canvas beside a quieter grey sidebar
+  # (light), a near-black sidebar beside the stock dark canvas, so the two read as separate planes,
+  # and one teal for the accent and every primary action. Users still pick light, dark or high
+  # contrast, font size and UI scale in Settings.
+  theme:
+    version: 1
+    name: campus
+    modes:
+      light:
+        # A faint pool of the accent behind the welcome screen; `none` turns it off.
+        appearance:
+          welcomeBackdrop: glow
+        colors:
+          rgb-surface-canvas: '255 255 255'
+          rgb-page-canvas: '255 255 255'
+          rgb-surface-sidebar: '247 247 248'
+          rgb-surface-submit: '18 110 107'
+          rgb-surface-submit-hover: '10 79 83'
+      dark:
+        appearance:
+          welcomeBackdrop: glow
+        colors:
+          rgb-surface-sidebar: '15 15 15'
+          rgb-surface-submit: '18 110 107'
+          rgb-surface-submit-hover: '15 94 92'
+  customWelcome: 'به دستیار هوش مصنوعی پژوهش و کدنویسی خوش آمدید.'
+  fileSearch: true
+  fileCitations: true
+  modelSelect: true
+  presets: true
+  bookmarks: true
+  multiConvo: true
+  # Word download on documents, answers and chats. Fonts: see wordExport in librechat.example.yaml.
+  wordExport: true
+  # Keeps the tool servers button in the message box from the start, so paper search is one click
+  # away. It seeds each user's bar once; their own choice wins afterwards.
+  defaultPinnedTools: ['scholar']
+  # Marketplace: ready-made agents and prompts users can install (starter/ loads the first ones).
+  # This is who may use it; the top-level `marketplace` below switches the feature on.
+  marketplace:
+    use: true
+    publish: true
+  # Set your own pages before public launch:
+  # privacyPolicy:
+  #   externalUrl: 'https://CHANGE_ME/privacy'
+  #   openNewTab: true
+  # termsOfService:
+  #   externalUrl: 'https://CHANGE_ME/terms'
+  #   openNewTab: true
+  #   modalAcceptance: true
+
+# Published prompts and agents go live without manual review; tighten this once users publish.
+marketplace:
+  enabled: true
+  moderation:
+    autoApprove: ['prompt', 'agent']
+
+registration:
+  socialLogins: []
+
+# Voice. The microphone and Read aloud work in the browser with no key and no setting here: speech
+# goes to the browser's own service, and each person picks the language to dictate in under
+# Settings > Speech (the browser's language otherwise). The microphone needs HTTPS. For
+# browsers without that service, add an OpenAI-compatible provider: put STT_API_KEY and
+# TTS_API_KEY in .env, uncomment the block, and choose External in Settings > Speech.
+# speech:
+#   stt:
+#     openai:
+#       url: 'https://PROVIDER/v1/audio/transcriptions'
+#       apiKey: '${STT_API_KEY}'
+#       model: 'MODEL'
+#       language: 'fa' # used when the reader has not chosen one
+#   tts:
+#     openai:
+#       url: 'https://PROVIDER/v1/audio/speech'
+#       apiKey: '${TTS_API_KEY}'
+#       model: 'MODEL'
+#       voices: ['VOICE']
+
+# Paper search (the scholar service in docker-compose.yml). LibreChat blocks MCP servers on
+# private addresses unless listed here; this one is our own container.
+mcpSettings:
+  allowedAddresses:
+    - 'scholar:8000'
+
+mcpServers:
+  scholar:
+    type: streamable-http
+    url: 'http://scholar:8000/mcp'
+    title: 'جستجوی مقاله'
+    description: 'جستجوی مقاله‌های واقعی در OpenAlex و arXiv، بررسی DOI و ساخت ارجاع APA، IEEE یا BibTeX'
+    chatMenu: true
+    timeout: 30000
+    serverInstructions: |
+      Use these tools whenever the user needs scholarly sources. Search with English keywords
+      even when the user writes in Persian, then answer in the user's language. Cite only papers
+      these tools returned, with their DOI or arXiv link. Run verify_doi on any DOI before citing
+      it. Use cite for reference-list entries and BibTeX. Never invent a reference.
+
+# Per-user credit wallet. 1,000,000 credits = 1 USD of provider cost.
+# Top up a user by hand during the beta: docker compose exec -w /app api npm run add-balance
+balance:
+  enabled: true
+  startBalance: 2000000
+  autoRefillEnabled: false
+  display: 'credits'
+
+# Buying credits from Settings > Account > Billing. Card payment needs STRIPE_SECRET_KEY and
+# STRIPE_WEBHOOK_SECRET in .env (see README); without them only requests are offered, which an
+# admin approves under "Credit requests". Prices are in euros and should cover the providers' cost
+# (1,000,000 credits = 1 USD), Stripe's fee and VAT: these are a starting point, not advice.
+credits:
+  enabled: true
+  instructions: |
+    Pay by card, or send a request after paying by bank transfer and an admin adds the credits.
+  packages:
+    - id: 'starter'
+      credits: 4000000
+      price: { amount: 5, currency: 'eur' }
+    - id: 'standard'
+      credits: 10000000
+      price: { amount: 12, currency: 'eur' }
+    - id: 'semester'
+      label: 'Semester'
+      credits: 25000000
+      price: { amount: 28, currency: 'eur' }
+  requests:
+    enabled: true
+    maxPending: 2
+  stripe:
+    enabled: true
+
+endpoints:
+  # OpenAI, Anthropic and Google are built in: only the models offered are set here. LibreChat
+  # already knows their prices, and DeepSeek's.
+  openAI:
+    models: ['gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-6.3-astra']
+    titleModel: 'gpt-6-luna'
+  anthropic:
+    models: ['claude-sonnet-5-6', 'claude-haiku-5-5', 'claude-opus-5-6']
+    titleModel: 'claude-haiku-5-5'
+  google:
+    models: ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-4-neon']
+    titleModel: 'gemini-3.8-flash'
+
+  # `optional: true` hides the endpoint until its key is set. The model lists are written out
+  # (`fetch: false`) so the menu holds chat models only, each with a known price. To add a model,
+  # add its ID to `default` and its price to `tokenConfig` (USD per million tokens); a model
+  # with no price is charged at a general rate, which can be far from the real one.
+  custom:
+    - name: 'DeepSeek'
+      optional: true
+      apiKey: '${DEEPSEEK_API_KEY}'
+      baseURL: 'https://api.deepseek.com'
+      models:
+        default: ['deepseek-flash', 'deepseek-v4-pro']
+        fetch: false
+      titleConvo: true
+      titleModel: 'deepseek-flash'
+      modelDisplayLabel: 'DeepSeek'
+      # Thinking models that use tools need their earlier reasoning sent back with each message.
+      customParams:
+        includeReasoningHistory: true
+
+    - name: 'Qwen'
+      optional: true
+      apiKey: '${QWEN_API_KEY}'
+      # Singapore. If your Model Studio console shows another address for your workspace
+      # (https://WORKSPACE_ID.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1), use that one.
+      baseURL: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1'
+      iconURL: 'qwen'
+      models:
+        default: ['qwen3.8-flash', 'qwen4-max']
+        fetch: false
+      titleConvo: true
+      titleModel: 'qwen3.8-flash'
+      modelDisplayLabel: 'Qwen'
+      tokenConfig:
+        'qwen3.8-flash': { prompt: 0.15, completion: 0.47, context: 1000000 }
+        'qwen4-max': { prompt: 1.5, completion: 4.5, cacheRead: 0.075, context: 1000000 }
+
+    - name: 'Kimi'
+      optional: true
+      apiKey: '${KIMI_API_KEY}'
+      baseURL: 'https://api.moonshot.ai/v1'
+      models:
+        default: ['kimi-k3.2-flash', 'kimi-k3.1-pro']
+        fetch: false
+      titleConvo: true
+      titleModel: 'kimi-k3.2-flash'
+      modelDisplayLabel: 'Kimi'
+      # Kimi fixes these itself and asks callers not to send them.
+      dropParams: ['temperature', 'top_p', 'presencePenalty', 'frequencyPenalty']
+      customParams:
+        includeReasoningHistory: true
+      tokenConfig:
+        'kimi-k3.2-flash': { prompt: 0.3, completion: 1.2, cacheRead: 0.006, context: 1048576 }
+        'kimi-k3.1-pro': { prompt: 2, completion: 10, cacheRead: 0.2, context: 1048576 }
+
+    - name: 'Muse'
+      optional: true
+      apiKey: '${MUSE_API_KEY}'
+      baseURL: 'https://api.meta.ai/v1'
+      models:
+        default: ['muse-spark-1.3', 'muse-ember-1.1', 'muse-wonder-1.0']
+        fetch: false
+      titleConvo: true
+      titleModel: 'muse-ember-1.1'
+      modelDisplayLabel: 'Muse'
+      tokenConfig:
+        'muse-spark-1.3': { prompt: 1.25, completion: 4.25, cacheRead: 0.15, context: 1048576 }
+        'muse-ember-1.1': { prompt: 0.07, completion: 0.35, cacheRead: 0.002, context: 1048576 }
+        # OpenRouter's price; check it against dev.meta.ai/docs/pricing-rate-limits.
+        'muse-wonder-1.0': { prompt: 4, completion: 20, cacheRead: 0.2, context: 1048576 }
+
+    - name: 'MiniMax'
+      optional: true
+      apiKey: '${MINIMAX_API_KEY}'
+      baseURL: 'https://api.minimax.io/v1'
+      models:
+        default: ['MiniMax-M4', 'MiniMax-M3.1-Flash']
+        fetch: false
+      titleConvo: true
+      titleModel: 'MiniMax-M3.1-Flash'
+      modelDisplayLabel: 'MiniMax'
+      customParams:
+        includeReasoningHistory: true
+      tokenConfig:
+        'MiniMax-M4': { prompt: 0.8, completion: 3.1, cacheRead: 0.05, context: 1048576 }
+        'MiniMax-M3.1-Flash': { prompt: 0.15, completion: 0.6, cacheRead: 0.015, context: 1048576 }
+
+# Three suggested next questions under each finished reply: one more call per answer, on the
+# titleModel of the provider that answered. `enabled: false` turns it off.
+followUps:
+  enabled: true
+  count: 3
+  maxContextChars: 6000
+
+# Ready-made modes. Each runs on the first provider in its list that has a key: `preset`, then
+# `fallbacks` in order. Reorder a list to prefer another provider. Every model above can also be
+# picked directly from the menu.
+modelSpecs:
+  enforce: false
+  prioritize: true
+  list:
+    - name: 'fast'
+      label: 'سریع'
+      description: 'چت روزمره، خلاصه‌سازی و ترجمه'
+      iconURL: '/assets/specs/fast.svg'
+      showIconInMenu: true
+      # The welcome screen introduces the mode by name, description and tools.
+      showOnLanding: true
+      showIconInHeader: true
+      softDefault: true
+      conversation_starters:
+        - 'این متن را در پنج خط خلاصه کن.'
+        - 'این پاراگراف را به انگلیسی ترجمه کن.'
+        - 'برای این ایمیل یک پاسخ مؤدبانه بنویس.'
+      fallbacks:
+        - { endpoint: 'google', model: 'gemini-3.8-flash' }
+        - { endpoint: 'openAI', model: 'gpt-6-luna' }
+        - { endpoint: 'DeepSeek', model: 'deepseek-flash' }
+        - { endpoint: 'Qwen', model: 'qwen3.8-flash' }
+        - { endpoint: 'Kimi', model: 'kimi-k3.2-flash' }
+        - { endpoint: 'MiniMax', model: 'MiniMax-M3.1-Flash' }
+        - { endpoint: 'Muse', model: 'muse-ember-1.1' }
+      preset:
+        endpoint: 'anthropic'
+        model: 'claude-haiku-5-5'
+
+    - name: 'coder'
+      label: 'کدنویس'
+      description: 'نوشتن، توضیح و اشکال‌زدایی کد'
+      iconURL: '/assets/specs/coder.svg'
+      showIconInMenu: true
+      showOnLanding: true
+      showIconInHeader: true
+      conversation_starters:
+        - 'یک تابع پایتون بنویس که فایل CSV را بخواند و میانگین هر ستون را بدهد.'
+        - 'این کد MATLAB را خط به خط توضیح بده.'
+        - 'چرا این کد خطا می‌دهد؟'
+      fallbacks:
+        - { endpoint: 'openAI', model: 'gpt-6.2-sol' }
+        - { endpoint: 'google', model: 'gemini-4-hydrogen' }
+        - { endpoint: 'DeepSeek', model: 'deepseek-v4-pro' }
+        - { endpoint: 'Kimi', model: 'kimi-k3.1-pro' }
+        - { endpoint: 'Qwen', model: 'qwen4-max' }
+        - { endpoint: 'MiniMax', model: 'MiniMax-M4' }
+        - { endpoint: 'Muse', model: 'muse-spark-1.3' }
+      preset:
+        endpoint: 'anthropic'
+        model: 'claude-sonnet-5-6'
+        promptPrefix: |
+          You are a senior software engineer. Answer in the user's language (Persian by default)
+          but keep code, identifiers and commands in English. Prefer complete, runnable code,
+          state assumptions, and point out risks or edge cases briefly.
+
+    - name: 'research'
+      label: 'دستیار پژوهش'
+      description: 'جستجوی مقاله، مرور منابع و تحلیل فایل'
+      iconURL: '/assets/specs/research.svg'
+      showIconInMenu: true
+      showOnLanding: true
+      showIconInHeader: true
+      conversation_starters:
+        - 'این مقاله را آپلود می‌کنم؛ روش و یافته‌های اصلی‌اش را بگو.'
+        - 'نکته‌های کلیدی این فایل را با شماره صفحه فهرست کن.'
+        - 'این دو فایل را از نظر روش با هم مقایسه کن.'
+      mcpServers: ['scholar']
+      fallbacks:
+        - { endpoint: 'google', model: 'gemini-4-neon' }
+        - { endpoint: 'openAI', model: 'gpt-6.2-sol' }
+        - { endpoint: 'Kimi', model: 'kimi-k3.1-pro' }
+        - { endpoint: 'Qwen', model: 'qwen4-max' }
+        - { endpoint: 'DeepSeek', model: 'deepseek-v4-pro' }
+        - { endpoint: 'MiniMax', model: 'MiniMax-M4' }
+        - { endpoint: 'Muse', model: 'muse-spark-1.3' }
+      preset:
+        endpoint: 'anthropic'
+        model: 'claude-opus-5-6'
+        promptPrefix: |
+          You are an academic research assistant for university faculty and students.
+          Answer in the user's language (Persian by default) and use precise academic style.
+          Never invent papers, authors, DOIs, page numbers or quotations. Cite only sources
+          that come from uploaded files or from a search tool result in this conversation;
+          if you have no verifiable source, say so plainly instead of guessing.
+          When citing uploaded files, name the file and the page or section.
+
+    - name: 'writer'
+      label: 'نگارش مقاله'
+      description: 'نوشتن و ویرایش مقاله علمی فارسی و انگلیسی'
+      iconURL: '/assets/specs/writer.svg'
+      showIconInMenu: true
+      showOnLanding: true
+      showIconInHeader: true
+      # Long text (a draft, a section) opens as a document in the panel beside the chat,
+      # where it can be read, copied and edited while the conversation goes on.
+      artifacts: true
+      conversation_starters:
+        - 'می‌خواهم یک مقاله علمی بنویسم؛ ساختار پیشنهادی بده.'
+        - 'این پاراگراف را با نثر علمی فارسی بازنویسی کن.'
+        - 'Turn these notes into the Methods section of my paper.'
+        - 'برای این یافته‌ها چکیده فارسی و انگلیسی بنویس.'
+      mcpServers: ['scholar']
+      fallbacks:
+        - { endpoint: 'google', model: 'gemini-4-neon' }
+        - { endpoint: 'openAI', model: 'gpt-6.2-sol' }
+        - { endpoint: 'Kimi', model: 'kimi-k3.1-pro' }
+        - { endpoint: 'Qwen', model: 'qwen4-max' }
+        - { endpoint: 'DeepSeek', model: 'deepseek-v4-pro' }
+        - { endpoint: 'MiniMax', model: 'MiniMax-M4' }
+        - { endpoint: 'Muse', model: 'muse-spark-1.3' }
+      preset:
+        endpoint: 'anthropic'
+        model: 'claude-opus-5-6'
+        promptPrefix: |
+          You are an academic writing assistant for Persian and English research papers.
+          Reply in the user's language; write the paper text in the language they ask for.
+          Use formal academic register, correct Persian half-spaces (نیم‌فاصله), and the
+          structure journals expect (IMRaD unless told otherwise). Never invent references,
+          authors, DOIs or numbers: mark a missing source as [منبع لازم است] or
+          [citation needed].

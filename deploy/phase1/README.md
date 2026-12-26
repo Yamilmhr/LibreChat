@@ -2,12 +2,13 @@
 
 یک سرور بدون GPU، پشت nginx که از قبل روی سرور هست، با دامنه `chat.iransolarpv.ir`. سرویس‌های دیگر سرور (مثل `sepad.iransolarpv.ir`) دست نمی‌خورند.
 
-دو حالت دارد که در `.env` انتخاب می‌شود:
+سه حالت دارد که در `.env` انتخاب می‌شود:
 
 | حالت | فایل تنظیمات | مدل | هزینه | کجا |
 |---|---|---|---|---|
 | **آزمایشی (پیش‌فرض)** | `librechat.local.yaml` | مدل کوچک Qwen روی همین سرور با Ollama | رایگان | سرور ایران |
 | **اصلی** | `librechat.yaml` | Claude، Gemini و GPT از طریق OpenRouter | به‌ازای مصرف | سرور خارج از ایران (اروپا) |
+| **کلید مستقیم** | `librechat.direct.yaml` | هر سرویسی که کلیدش را بگذارید: ChatGPT، Claude، Gemini، DeepSeek، Qwen، Kimi، Muse، MiniMax | به‌ازای مصرف، به خود هر سرویس | سرور خارج از ایران (اروپا) |
 
 ```
 کاربر ──▶ nginx سرور (HTTPS) ──▶ LibreChat روی 127.0.0.1:3080 ──┬─ MongoDB      (گفتگوها و کاربران)
@@ -48,6 +49,8 @@ cd LibreChat/deploy/phase1
 
 - در `.env`: نام برند (`APP_TITLE`). در حالت آزمایشی چیز دیگری لازم نیست.
 - فقط برای حالت اصلی: در `.env` بخش «Mode» را به OpenRouter برگردانید، `OPENROUTER_KEY` و بخش RAG را پر کنید. در `librechat.yaml` مدل‌ها از قبل پر شده‌اند (Claude Haiku، Sonnet و Opus 5.5، Gemini 4 Hydrogen و GPT-6.1 Terra). برای عوض‌کردن، شناسه را از openrouter.ai/models بردارید. قیمت هر مدل را LibreChat خودش از OpenRouter می‌گیرد و کسر اعتبار کاربران از روی همان حساب می‌شود.
+
+- فقط برای حالت کلید مستقیم: بخش «[کلید مستقیم هر سرویس](#کلید-مستقیم-هر-سرویس)» را ببینید.
 
 پیشنهاد: در داشبورد OpenRouter برای همین کلید سقف اعتبار بگذارید تا یک خطا یا حلقه بی‌پایان نتواند کل اعتبار را مصرف کند.
 
@@ -167,6 +170,41 @@ docker compose exec scholar wget -qO- "https://api.openalex.org/works?search=sol
 ```bash
 docker compose pull && docker compose up -d
 ```
+
+## کلید مستقیم هر سرویس
+
+در این حالت به‌جای OpenRouter، کلید خود هر سرویس را می‌گذارید. هر سرویسی که کلید داشته باشد در منوی مدل ظاهر می‌شود و سرویس بدون کلید پنهان می‌ماند.
+
+| خط در `.env` | سرویس | کلید را از کجا بگیرید |
+|---|---|---|
+| `OPENAI_API_KEY` | ChatGPT | platform.openai.com |
+| `ANTHROPIC_API_KEY` | Claude | platform.claude.com |
+| `GOOGLE_KEY` | Gemini | aistudio.google.com |
+| `DEEPSEEK_API_KEY` | DeepSeek | platform.deepseek.com |
+| `QWEN_API_KEY` | Qwen | Alibaba Cloud Model Studio، منطقه سنگاپور |
+| `KIMI_API_KEY` | Kimi | platform.kimi.ai |
+| `MUSE_API_KEY` | Muse | dev.meta.ai |
+| `MINIMAX_API_KEY` | MiniMax | platform.minimax.io |
+
+۱. در `.env` این خط‌ها را تنظیم کنید و کلیدهایی را که دارید جلوی خط خودشان بنویسید:
+
+```
+LIBRECHAT_CONFIG=librechat.direct.yaml
+COMPOSE_PROFILES=
+```
+
+۲. سرویس چت را دوباره بسازید. `restart` کافی نیست، چون `.env` فقط هنگام ساخت کانتینر خوانده می‌شود:
+
+```bash
+docker compose up -d --force-recreate api
+```
+
+حالت‌های «سریع»، «کدنویس»، «دستیار پژوهش» و «نگارش مقاله» خودشان روی اولین سرویسی اجرا می‌شوند که کلید دارد. ترتیب ترجیح در `librechat.direct.yaml`، زیر `preset` و `fallbacks` هر حالت است.
+
+- اشتراک ماهانه ChatGPT، Claude یا Gemini کلید API نیست. API حساب و شارژ جداگانه دارد.
+- این حالت برای سرور خارج از ایران است.
+- فهرست مدل‌ها و قیمت‌ها دستی است. برای مدل تازه، شناسه را به `models` و قیمتش را به `tokenConfig` اضافه کنید.
+- چت با فایل به مدل Embedding جدا نیاز دارد (بخش RAG در `.env`).
 
 ## اعتبار کاربران
 

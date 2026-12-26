@@ -3629,6 +3629,20 @@ describe('Opus 5.5 pricing', () => {
   });
 });
 
+describe('Claude 5.6 pricing', () => {
+  it.each([
+    ['claude-opus-5-6', 4, 20, 5, 0.2],
+    ['claude-opus-5.6', 4, 20, 5, 0.2],
+    ['claude-sonnet-5-6', 2, 10, 2.5, 0.1],
+    ['claude-sonnet-5.6', 2, 10, 2.5, 0.1],
+  ])('prices %s at its own rates', (model, prompt, completion, write, read) => {
+    expect(getMultiplier({ model, tokenType: 'prompt' })).toBe(prompt);
+    expect(getMultiplier({ model, tokenType: 'completion' })).toBe(completion);
+    expect(getCacheMultiplier({ model, cacheType: 'write' })).toBe(write);
+    expect(getCacheMultiplier({ model, cacheType: 'read' })).toBe(read);
+  });
+});
+
 describe('Haiku 5.5 pricing', () => {
   const models = [
     'claude-haiku-5-5',

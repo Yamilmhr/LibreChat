@@ -18,6 +18,12 @@ export type TModelSpec = {
   name: string;
   label: LocalizedString;
   preset: TModelSpecPreset;
+  /**
+   * Endpoints and models to use instead, in order, when the server has no key for the preset's
+   * endpoint. The first one served wins, and the spec is left out when none is. Resolved as
+   * librechat.yaml loads, so nothing downstream sees this field.
+   */
+  fallbacks?: { endpoint: string; model: string }[];
   order?: number;
   default?: boolean;
   softDefault?: boolean;
@@ -211,6 +217,7 @@ export const tModelSpecSchema = z.object({
   name: z.string(),
   label: localizedStringSchema,
   preset: tModelSpecPresetSchema,
+  fallbacks: z.array(z.object({ endpoint: z.string(), model: z.string() })).optional(),
   order: z.number().optional(),
   default: z.boolean().optional(),
   softDefault: z.boolean().optional(),

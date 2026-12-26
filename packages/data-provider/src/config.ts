@@ -3572,6 +3572,11 @@ export const endpointSchema = baseEndpointSchema.merge(
      * reads can show which key is configured without returning the secret. */
     apiKeyPreview: z.string().optional(),
     baseURL: z.string(),
+    /**
+     * Leaves this YAML endpoint out while its `apiKey` or `baseURL` names an environment variable
+     * that is not set, so it appears once the variable is filled in. Omission lists it either way.
+     */
+    optional: z.boolean().optional(),
     models: z.object({
       default: z.array(modelItemSchema).min(1),
       fetch: z.boolean().optional(),

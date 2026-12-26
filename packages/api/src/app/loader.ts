@@ -19,6 +19,7 @@ import { serviceRequestBudget } from '~/utils/timeouts';
 import { checkConfigPolicyLinks } from './interface';
 import { expandCustomEndpoint } from './params';
 import { checkConfigTheme } from './theme';
+import { serveKeyed } from './keyed';
 
 export type CustomConfigLoadMode = 'startup' | 'reload';
 
@@ -421,10 +422,11 @@ export function createCustomConfigLoader({
       for (const endpoint of (input.endpoints?.custom ?? []) as TEndpoint[]) {
         expandCustomEndpoint(endpoint);
       }
-      const customConfig = normalizeLoadedConfig(input, result.data);
+      let customConfig = normalizeLoadedConfig(input, result.data);
       if (result.data.modelSpecs) {
         customConfig.modelSpecs = result.data.modelSpecs;
       }
+      customConfig = serveKeyed(customConfig);
 
       if (printConfig) {
         logger.info(`Custom config file loaded (digest: ${digest})`);

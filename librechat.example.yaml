@@ -1768,6 +1768,8 @@ endpoints:
     - name: 'xai'
       # Optional: expose this endpoint only to users in the named tenant.
       # tenantId: 'your-tenant-id'
+      # Optional: leave this endpoint out until the variables in apiKey and baseURL are set.
+      # optional: true
       apiKey: '${XAI_API_KEY}'
       baseURL: 'https://api.x.ai/v1'
       models:
@@ -1978,6 +1980,10 @@ endpoints:
 #       preset:
 #         endpoint: "openAI"
 #         model: "gpt-4o"
+#       # Used in order when the server has no key for the preset's endpoint; the spec is left
+#       # out when none of them has one either.
+#       # fallbacks:
+#       #   - { endpoint: "anthropic", model: "claude-haiku-5-5" }
 #       # Skills can be enabled per model spec. Use true for the user's active
 #       # accessible skill catalog, false to force skills off, or a name list as
 #       # a strict allowlist for catalog, manual, and always-apply resolution.

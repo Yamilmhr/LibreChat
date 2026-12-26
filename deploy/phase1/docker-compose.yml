@@ -5,7 +5,8 @@
 # (see nginx/librechat.conf). Add `caddy` to COMPOSE_PROFILES only when nothing else uses 80/443.
 # Run from this directory: `docker compose up -d`. Secrets and provider keys live in `.env`
 # (create it with ./setup.sh). App behavior lives in the file LIBRECHAT_CONFIG names:
-# librechat.local.yaml (free local model via Ollama, profile `local`) or librechat.yaml (OpenRouter).
+# librechat.local.yaml (free local model via Ollama, profile `local`), librechat.yaml (OpenRouter)
+# or librechat.direct.yaml (each provider's own key).
 
 services:
   caddy:
