@@ -9,16 +9,22 @@ import * as z from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import {
+  SORTS,
   STYLES,
-  citeDoi,
+  citeAll,
   parseDoi,
+  RELATIONS,
   lookupDoi,
   formatWork,
   searchArxiv,
   LookupError,
+  linkedWorks,
   formatResults,
   searchOpenAlex,
+  formatCitations,
+  citeWithFallback,
 } from './lib.mjs';
+import { createCache } from './cache.mjs';
 
 const port = Number(process.env.PORT ?? 8000);
 const mailto = process.env.SCHOLAR_MAILTO || undefined;
@@ -28,6 +34,24 @@ const opts = {
   agent: `LibreChat-Scholar-MCP/1.0${mailto ? ` (mailto:${mailto})` : ''}`,
 };
 const MAX_BODY = 1024 * 1024;
+
+const MINUTE = 60_000;
+/** Search results change slowly; a DOI's record hardly ever. */
+const SEARCH_TTL = 30 * MINUTE;
+const RECORD_TTL = 24 * 60 * MINUTE;
+const cached = createCache();
+const through = (name, ttl, load) => (args) =>
+  cached(`${name}:${JSON.stringify(args)}`, ttl, () => load(args));
+
+const papers = through('papers', SEARCH_TTL, (args) => searchOpenAlex(fetch, args, opts));
+const arxiv = through('arxiv', SEARCH_TTL, (args) => searchArxiv(fetch, args, opts));
+const linked = through('linked', SEARCH_TTL, (args) => linkedWorks(fetch, args, opts));
+const record = through('record', RECORD_TTL, ({ doi }) => lookupDoi(fetch, doi, opts));
+const citation = through('cite', RECORD_TTL, ({ doi, style }) =>
+  citeWithFallback(fetch, doi, style, opts),
+);
+/** DOIs are case-insensitive, so one spelling shares one cache entry. */
+const key = (doi) => doi.toLowerCase();
 
 const text = (value) => ({ content: [{ type: 'text', text: value }] });
 const failure = (value) => ({ content: [{ type: 'text', text: value }], isError: true });
@@ -50,10 +74,19 @@ async function run(task) {
   }
 }
 
+const sort = z.enum(Object.keys(SORTS));
 const year = z.number().int().min(1800).max(2100).optional();
 
+const invalidDoi = (doi) => `"${doi}" is not a valid DOI (they start with 10.).`;
+
+const LINK_HEADINGS = {
+  citing: 'Works that cite',
+  references: 'Works cited by',
+  related: 'Works on the same topic as',
+};
+
 function createServer() {
-  const server = new McpServer({ name: 'scholar', version: '1.0.0' });
+  const server = new McpServer({ name: 'scholar', version: '1.1.0' });
 
   server.registerTool(
     'search_papers',
@@ -63,28 +96,69 @@ function createServer() {
         'Search published scholarly works (OpenAlex: journals, conferences, books, theses) by ' +
         'topic. Returns real papers with authors, year, venue, DOI, citation count, a free ' +
         'full-text link when one exists, and the abstract. Use English keywords for best ' +
-        'results. Cite only papers this tool or verify_doi returned.',
+        'results. Sort by most_cited for the founding papers of a topic, or by newest for the ' +
+        'latest ones. Cite only papers these tools returned.',
       inputSchema: {
         query: z.string().min(2).max(300).describe('Topic or keywords, preferably in English'),
         limit: z.number().int().min(1).max(10).default(5),
         from_year: year.describe('Earliest publication year'),
         to_year: year.describe('Latest publication year'),
         open_access_only: z.boolean().default(false).describe('Only works with free full text'),
+        sort: sort.default('relevance'),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    ({ query, limit, from_year, to_year, open_access_only }) =>
+    ({ query, limit, from_year, to_year, open_access_only, sort: order }) =>
       run(async () =>
         text(
           formatResults(
-            await searchOpenAlex(
-              fetch,
-              { query, limit, fromYear: from_year, toYear: to_year, openAccess: open_access_only },
-              opts,
-            ),
+            await papers({
+              query,
+              limit,
+              fromYear: from_year,
+              toYear: to_year,
+              openAccess: open_access_only,
+              sort: order,
+            }),
           ),
         ),
       ),
+  );
+
+  server.registerTool(
+    'related_papers',
+    {
+      title: 'Papers linked to a paper',
+      description:
+        'Start from one key paper and follow its links: "citing" for newer works that cite it, ' +
+        '"references" for the works it cites, "related" for works on the same topic. Sort ' +
+        'citing works by newest to see where the topic went, or by most_cited for the ' +
+        'influential ones.',
+      inputSchema: {
+        doi: z.string().min(4).max(300).describe('DOI of the paper to start from'),
+        relation: z.enum(RELATIONS).default('citing'),
+        limit: z.number().int().min(1).max(10).default(5),
+        sort: sort.default('most_cited'),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    ({ doi, relation, limit, sort: order }) =>
+      run(async () => {
+        const bare = parseDoi(doi);
+        if (!bare) {
+          return failure(invalidDoi(doi));
+        }
+        const found = await linked({ doi: key(bare), relation, limit, sort: order });
+        if (!found) {
+          return failure(`OpenAlex has no paper with DOI ${bare}. Check it with verify_doi.`);
+        }
+        const heading = `${LINK_HEADINGS[relation]} "${found.title}":`;
+        return text(
+          found.records.length
+            ? `${heading}\n\n${formatResults(found.records)}`
+            : `${heading} none listed in OpenAlex.`,
+        );
+      }),
   );
 
   server.registerTool(
@@ -101,8 +175,7 @@ function createServer() {
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    ({ query, limit }) =>
-      run(async () => text(formatResults(await searchArxiv(fetch, { query, limit }, opts)))),
+    ({ query, limit }) => run(async () => text(formatResults(await arxiv({ query, limit })))),
   );
 
   server.registerTool(
@@ -110,8 +183,8 @@ function createServer() {
     {
       title: 'Verify a DOI',
       description:
-        'Check that a DOI exists and return its real bibliographic record from Crossref ' +
-        '(title, authors, year, journal, volume, pages). Use it before citing any DOI, ' +
+        'Check that a DOI exists and return its official bibliographic record (title, authors, ' +
+        'year, journal, volume, pages), whichever agency registered it. Use it before citing any DOI, ' +
         'including one the user supplied; if it is not found, do not cite it.',
       inputSchema: {
         doi: z.string().min(4).max(300).describe('A DOI, doi: URI or https://doi.org/ link'),
@@ -122,12 +195,12 @@ function createServer() {
       run(async () => {
         const bare = parseDoi(doi);
         if (!bare) {
-          return failure(`"${doi}" is not a valid DOI (they start with 10.).`);
+          return failure(invalidDoi(doi));
         }
-        const work = await lookupDoi(fetch, bare, opts);
+        const work = await record({ doi: key(bare) });
         return work
           ? text(formatWork(work))
-          : failure(`DOI ${bare} was not found in Crossref. It may be wrong or invented.`);
+          : failure(`DOI ${bare} does not exist. It may be wrong or invented.`);
       }),
   );
 
@@ -138,7 +211,7 @@ function createServer() {
       description:
         'Format the reference for a DOI from its official metadata: BibTeX or RIS for ' +
         'reference managers (Zotero, Mendeley, EndNote), or a reference-list entry in APA, ' +
-        'IEEE, Vancouver, Harvard or Chicago style.',
+        'IEEE, Vancouver, Harvard or Chicago style. For more than one DOI use cite_batch.',
       inputSchema: {
         doi: z.string().min(4).max(300),
         style: z.enum(Object.keys(STYLES)).default('apa'),
@@ -149,12 +222,40 @@ function createServer() {
       run(async () => {
         const bare = parseDoi(doi);
         if (!bare) {
-          return failure(`"${doi}" is not a valid DOI (they start with 10.).`);
+          return failure(invalidDoi(doi));
         }
-        const citation = await citeDoi(fetch, bare, style, opts);
-        return citation
-          ? text(style === 'bibtex' || style === 'ris' ? `\`\`\`\n${citation}\n\`\`\`` : citation)
+        const cited = await citation({ doi: key(bare), style });
+        return cited
+          ? text(style === 'bibtex' || style === 'ris' ? `\`\`\`\n${cited}\n\`\`\`` : cited)
           : failure(`DOI ${bare} was not found. It may be wrong or invented.`);
+      }),
+  );
+
+  server.registerTool(
+    'cite_batch',
+    {
+      title: 'Format a reference list',
+      description:
+        'Format up to 20 DOIs in one call: a reference list in APA, IEEE, Vancouver, Harvard or ' +
+        'Chicago style (IEEE and Vancouver numbered in the order given, the others sorted by ' +
+        'author), or one BibTeX or RIS block to import. Names every DOI that gave no citation.',
+      inputSchema: {
+        dois: z.array(z.string().min(4).max(300)).min(1).max(20),
+        style: z.enum(Object.keys(STYLES)).default('apa'),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    ({ dois, style }) =>
+      run(async () => {
+        const unique = [...new Set(dois.map((doi) => key(parseDoi(doi) ?? doi)))];
+        const results = await citeAll(unique, async (doi) => {
+          if (!parseDoi(doi)) {
+            throw new LookupError('not a valid DOI (they start with 10.)');
+          }
+          return citation({ doi, style });
+        });
+        const list = formatCitations(results, style);
+        return results.some((result) => result.text) ? text(list) : failure(list);
       }),
   );
 

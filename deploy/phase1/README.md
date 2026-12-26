@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | **آزمایشی (پیش‌فرض)** | `librechat.local.yaml` | مدل کوچک Qwen روی همین سرور با Ollama | رایگان | سرور ایران |
 | **اصلی** | `librechat.yaml` | Claude، Gemini و GPT از طریق OpenRouter | به‌ازای مصرف | سرور خارج از ایران (اروپا) |
-| **کلید مستقیم** | `librechat.direct.yaml` | هر سرویسی که کلیدش را بگذارید: ChatGPT، Claude، Gemini، DeepSeek، Qwen، Kimi، Muse، MiniMax | به‌ازای مصرف، به خود هر سرویس | سرور خارج از ایران (اروپا) |
+| **کلید مستقیم** | `librechat.direct.yaml` | هر سرویسی که کلیدش را بگذارید: ChatGPT، Claude، Gemini، DeepSeek، Qwen، Kimi، Muse، MiniMax، AvalAI | به‌ازای مصرف، به خود هر سرویس | سرور خارج از ایران (اروپا) |
 
 ```
 کاربر ──▶ nginx سرور (HTTPS) ──▶ LibreChat روی 127.0.0.1:3080 ──┬─ MongoDB      (گفتگوها و کاربران)
@@ -148,7 +148,28 @@ docker compose exec -e SEED_EMAIL=you@example.com api node /tmp/starter/seed.mjs
 
 رمز حساب را می‌پرسد. دستیارها با مدل آزمایشی ساخته می‌شوند. برای مدل دیگری `-e SEED_PROVIDER=... -e SEED_MODEL=...` را هم بدهید. روی سرور اصلی با OpenRouter مثلاً: `-e SEED_PROVIDER=OpenRouter -e SEED_MODEL=anthropic/claude-sonnet-5.5`.
 
-۱۰. **جستجوی مقاله (MCP):** سرویس `scholar` مقاله‌های واقعی را از OpenAlex و arXiv پیدا می‌کند، DOI را با Crossref بررسی می‌کند و ارجاع APA، IEEE، ونکوور یا BibTeX می‌سازد. حالت‌های «دستیار پژوهش» و «نگارش مقاله» از آن استفاده می‌کنند و کاربر از منوی ابزارهای گفتگو هم می‌تواند روشنش کند. با `docker compose up -d` همراه بقیه بالا می‌آید. سرور باید به `api.openalex.org`، `api.crossref.org`، `export.arxiv.org` و `doi.org` دسترسی داشته باشد. بررسی:
+اگر بسته را قبلاً بارگذاری کرده‌اید، برای گرفتن تغییرهای تازه `--update` را اضافه کنید:
+
+```bash
+docker compose cp starter api:/tmp/starter
+```
+
+```bash
+docker compose exec -e SEED_EMAIL=you@example.com api node /tmp/starter/seed.mjs --update
+```
+
+- تغییرهایی که خودتان در برنامه روی همین دستیارها و قالب‌ها داده‌اید بازنویسی می‌شود. مدل دستیارها عوض نمی‌شود، مگر `SEED_PROVIDER` یا `SEED_MODEL` را بدهید.
+- نسخه تازه دستیاری که ابزار جدید گرفته در صف بررسی Marketplace می‌ماند تا مدیر تأییدش کند.
+- هر حساب روزی ۲۰ نسخه می‌تواند منتشر کند. اگر `LISTING_LIMIT_REACHED` دیدید، فردا همان دستور را دوباره بزنید.
+- چهار دستیارِ نگارش فارسی، نگارش انگلیسی، پاسخ به داوران و مرور ادبیات خودشان مقاله جستجو می‌کنند. مدل آزمایشی کوچک در کار با ابزار ضعیف است؛ برای این‌ها مدل قوی‌تری بدهید، مثلاً `-e SEED_PROVIDER=AvalAI -e SEED_MODEL=glm-5.3`.
+
+۱۰. **جستجوی مقاله (MCP):** سرویس `scholar` مقاله‌های واقعی را از OpenAlex و arXiv پیدا می‌کند (به ترتیب ارتباط، پراستنادترین یا تازه‌ترین)، از یک مقاله به کارهای ارجاع‌دهنده و مرتبط می‌رسد، DOI را بررسی می‌کند و ارجاع APA، IEEE، ونکوور یا BibTeX می‌سازد، تا ۲۰ مورد در یک بار. حالت‌های «دستیار پژوهش» و «نگارش مقاله» از آن استفاده می‌کنند و کاربر از منوی ابزارهای گفتگو هم می‌تواند روشنش کند. با `docker compose up -d` همراه بقیه بالا می‌آید. سرور باید به `api.openalex.org`، `api.crossref.org`، `export.arxiv.org` و `doi.org` دسترسی داشته باشد. برای DOIهای arXiv و Zenodo به `data.crosscite.org` هم نیاز است، چون `doi.org` درخواست را به آن می‌فرستد. بعد از به‌روزرسانی ریپو:
+
+```bash
+docker compose pull scholar && docker compose up -d scholar
+```
+
+بررسی:
 
 ```bash
 docker compose exec scholar wget -qO- "https://api.openalex.org/works?search=solar&per-page=1" | head -c 200
@@ -185,6 +206,7 @@ docker compose pull && docker compose up -d
 | `KIMI_API_KEY` | Kimi | platform.kimi.ai |
 | `MUSE_API_KEY` | Muse | dev.meta.ai |
 | `MINIMAX_API_KEY` | MiniMax | platform.minimax.io |
+| `AVALAI_API_KEY` | AvalAI، مدل‌های باز چند شرکت با یک کلید | avalai.ir |
 
 ۱. در `.env` این خط‌ها را تنظیم کنید و کلیدهایی را که دارید جلوی خط خودشان بنویسید:
 
@@ -205,6 +227,14 @@ docker compose up -d --force-recreate api
 - این حالت برای سرور خارج از ایران است.
 - فهرست مدل‌ها و قیمت‌ها دستی است. برای مدل تازه، شناسه را به `models` و قیمتش را به `tokenConfig` اضافه کنید.
 - چت با فایل به مدل Embedding جدا نیاز دارد (بخش RAG در `.env`).
+
+### AvalAI روی سرور آزمایشی
+
+`AVALAI_API_KEY` در `librechat.local.yaml` هم کار می‌کند، پس لازم نیست فایل تنظیمات را عوض کنید. کلید را در `.env` بگذارید و سرویس چت را با همان دستور بالا دوباره بسازید.
+
+- **انتخاب مدل:** در منوی مدل، AvalAI و بعد یکی از مدل‌هایش را انتخاب کنید. حالت‌های آماده خودشان روی AvalAI اجرا می‌شوند: «سریع» با `deepseek-flash`، «کدنویس» با `kimi-k2.7-code`، «دستیار پژوهش» و «نگارش مقاله» با `glm-5.3`. بدون کلید، همه روی مدل محلی می‌مانند.
+- **فهرست مدل‌ها:** از مدل‌های نوشته‌شده در `models.default`، آن‌هایی دیده می‌شوند که AvalAI هم موجود اعلام کند. برای افزودن مدل، شناسه‌اش را آنجا و قیمتش را در `tokenConfig` بنویسید.
+- **هزینه:** استفاده از AvalAI، برخلاف مدل محلی، از اعتبار کاربر و شارژ حساب شما کم می‌کند.
 
 ## اعتبار کاربران
 

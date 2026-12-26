@@ -105,7 +105,8 @@ mcpServers:
       Use these tools whenever the user needs scholarly sources. Search with English keywords
       even when the user writes in Persian, then answer in the user's language. Cite only papers
       these tools returned, with their DOI or arXiv link. Run verify_doi on any DOI before citing
-      it. Use cite for reference-list entries and BibTeX. Never invent a reference.
+      it. From a key paper, follow related_papers to newer work that cites it. Use cite for one
+      reference and cite_batch for a whole list or BibTeX file. Never invent a reference.
 
 # Per-user credit wallet. 1,000,000 credits = 1 USD of provider cost (tokenConfig below).
 # Top up a user by hand during the beta: docker compose exec -w /app api npm run add-balance

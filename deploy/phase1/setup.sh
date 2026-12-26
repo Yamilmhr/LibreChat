@@ -14,7 +14,7 @@ check() {
     echo ".env: OPENROUTER_KEY is empty, and the OpenRouter config is selected"
     found=1
   fi
-  local keys='OPENAI_API|ANTHROPIC_API|GOOGLE|DEEPSEEK_API|QWEN_API|KIMI_API|MUSE_API|MINIMAX_API'
+  local keys='OPENAI_API|ANTHROPIC_API|GOOGLE|DEEPSEEK_API|QWEN_API|KIMI_API|MUSE_API|MINIMAX_API|AVALAI_API'
   if [ "$config" = "librechat.direct.yaml" ] && ! grep -qE "^($keys)_KEY=.+" .env 2>/dev/null; then
     echo ".env: no provider key is set, so librechat.direct.yaml has no model to offer"
     found=1

@@ -1,14 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  citeAll,
   citeDoi,
   parseDoi,
   lookupDoi,
+  formatWork,
+  LookupError,
+  linkedWorks,
   searchArxiv,
   formatResults,
   searchOpenAlex,
+  formatCitations,
   rebuildAbstract,
+  citeWithFallback,
 } from './lib.mjs';
+import { createCache } from './cache.mjs';
 
 const opts = { agent: 'test' };
 
@@ -210,9 +217,189 @@ test('a 429 is retried once, then reported as a rate limit', async () => {
 
 test('formatResults numbers results and links DOIs', () => {
   const out = formatResults([
-    { title: 'T', authors: 'A', year: 2020, venue: 'V', doi: '10.1/x', citations: 3, abstract: 'B' },
+    {
+      title: 'T',
+      authors: 'A',
+      year: 2020,
+      venue: 'V',
+      doi: '10.1/x',
+      citations: 3,
+      abstract: 'B',
+    },
   ]);
   assert.match(out, /^1\. \*\*T\*\*/);
   assert.match(out, /DOI: https:\/\/doi\.org\/10\.1\/x/);
   assert.match(formatResults([]), /No results/);
+});
+
+test('searchOpenAlex sorts within titles and abstracts, and keeps future dates out', async () => {
+  const fetch = fake({ 'https://api.openalex.org/works': { body: { results: [] } } });
+  const query = 'solar cell, stability: a|b';
+  await searchOpenAlex(fetch, { query, limit: 3, sort: 'most_cited' }, opts);
+  await searchOpenAlex(fetch, { query, limit: 3, sort: 'newest' }, opts);
+  const [cited, newest] = fetch.calls.map(({ url }) => new URL(url).searchParams);
+  assert.equal(cited.get('search'), null);
+  assert.equal(cited.get('sort'), 'cited_by_count:desc');
+  assert.equal(cited.get('filter'), 'title_and_abstract.search:solar cell  stability  a b');
+  assert.equal(newest.get('sort'), 'publication_date:desc');
+  assert.match(newest.get('filter'), /,to_publication_date:\d{4}-\d{2}-\d{2}$/);
+});
+
+test('linkedWorks follows citing, cited and related papers', async () => {
+  const work = {
+    id: 'https://openalex.org/W1',
+    title: 'Key paper',
+    related_works: ['https://openalex.org/W2', 'https://openalex.org/W3'],
+  };
+  const fetch = fake({
+    'https://api.openalex.org/works/doi:10.1/key': { body: work },
+    'https://api.openalex.org/works?': { body: { results: [{ title: 'Linked' }] } },
+  });
+  const filters = {};
+  for (const relation of ['citing', 'references', 'related']) {
+    const found = await linkedWorks(
+      fetch,
+      { doi: '10.1/key', relation, sort: 'most_cited', limit: 2 },
+      opts,
+    );
+    assert.equal(found.title, 'Key paper');
+    assert.equal(found.records[0].title, 'Linked');
+    filters[relation] = new URL(fetch.calls.at(-1).url).searchParams.get('filter');
+  }
+  assert.deepEqual(filters, {
+    citing: 'cites:W1',
+    references: 'cited_by:W1',
+    related: 'openalex:W2|W3',
+  });
+  const missing = { doi: '10.1/none', relation: 'citing', sort: 'newest', limit: 2 };
+  assert.equal(await linkedWorks(fetch, missing, opts), null);
+});
+
+test('lookupDoi finds DOIs registered outside Crossref through doi.org', async () => {
+  const record = {
+    DOI: '10.48550/arXiv.1706.03762',
+    title: 'Attention Is All You Need',
+    author: [{ given: 'Ashish', family: 'Vaswani' }, { literal: 'Google Brain' }],
+    issued: { 'date-parts': [['2017']] },
+    publisher: 'arXiv',
+    type: 'article',
+  };
+  const calls = [];
+  const fetch = async (url, init) => {
+    calls.push(init.headers.Accept);
+    return url.startsWith('https://doi.org/10.48550/arXiv.1706.03762')
+      ? Response.json(record)
+      : new Response('', { status: 404 });
+  };
+  const work = await lookupDoi(fetch, '10.48550/arXiv.1706.03762', opts);
+  assert.equal(calls[1], 'application/vnd.citationstyles.csl+json');
+  assert.equal(work.title, 'Attention Is All You Need');
+  assert.equal(work.authors, 'Ashish Vaswani, Google Brain');
+  assert.equal(work.year, 2017);
+  assert.equal(work.venue, 'arXiv');
+  assert.doesNotMatch(formatWork(work), /Cited by/);
+});
+
+test('lookupDoi does not call a DOI invented when its record is only unreadable', async () => {
+  const fetch = async (url) =>
+    url.startsWith('https://doi.org/')
+      ? new Response('<html>', { headers: { 'content-type': 'text/html' } })
+      : new Response('', { status: 404 });
+  await assert.rejects(lookupDoi(fetch, '10.1/x', opts), /no readable record/);
+});
+
+test('a 503 or a dropped connection is retried once', async () => {
+  for (const first of [
+    async () => new Response('', { status: 503 }),
+    async () => {
+      throw new TypeError('fetch failed');
+    },
+  ]) {
+    let calls = 0;
+    const flaky = async () => (++calls === 1 ? first() : Response.json({ results: [] }));
+    assert.deepEqual(await searchOpenAlex(flaky, { query: 'x y', limit: 1 }, opts), []);
+    assert.equal(calls, 2);
+  }
+  const down = async () => new Response('', { status: 503 });
+  await assert.rejects(searchOpenAlex(down, { query: 'x y', limit: 1 }, opts), /answered 503/);
+});
+
+test('BibTeX is built from the official record when doi.org fails; other styles are not', async () => {
+  const fetch = async (url) =>
+    url.startsWith('https://api.crossref.org/')
+      ? Response.json({
+          message: {
+            DOI: '10.1/x',
+            title: ['Cells & <i>panels</i>'],
+            author: [
+              { given: 'Sara', family: 'Ahmadi Nia' },
+              { given: 'Ali', family: 'Rad' },
+            ],
+            issued: { 'date-parts': [[2024]] },
+            'container-title': ['Solar Energy'],
+            type: 'journal-article',
+            page: '1-9',
+          },
+        })
+      : new Response('', { status: 500 });
+  const bib = await citeWithFallback(fetch, '10.1/x', 'bibtex', opts);
+  assert.match(bib, /^@article\{AhmadiNia_2024,/);
+  assert.match(bib, /title = \{\{Cells \\& panels\}\}/);
+  assert.match(bib, /author = \{Ahmadi Nia, Sara and Rad, Ali\}/);
+  assert.match(bib, /journal = \{Solar Energy\}/);
+  assert.match(bib, /pages = \{1--9\}/);
+  await assert.rejects(citeWithFallback(fetch, '10.1/x', 'apa', opts), /answered 500/);
+});
+
+test('citeAll keeps the order, reports failures, and starts nothing past its budget', async () => {
+  const cite = async (doi) => {
+    if (doi === 'bad') {
+      throw new LookupError('doi.org answered 500');
+    }
+    return doi === 'none' ? null : `[1] ${doi}`;
+  };
+  const results = await citeAll(['b', 'none', 'a', 'bad'], cite, { limit: 2 });
+  assert.equal(
+    formatCitations(results, 'ieee'),
+    '1. b\n2. a\n\nNo citation for:\n- none: not found; it may be invented\n- bad: doi.org answered 500',
+  );
+  assert.equal(formatCitations(results.slice(0, 1), 'bibtex'), '```\n[1] b\n```');
+  assert.equal(formatCitations([{ text: 'Zed' }, { text: 'Abe' }], 'apa'), 'Abe\n\nZed');
+
+  let time = 0;
+  const slow = async (doi) => {
+    time += 10;
+    return doi;
+  };
+  const late = await citeAll(['a', 'b'], slow, { limit: 1, budget: 5, now: () => time });
+  assert.equal(late[0].text, 'a');
+  assert.match(late[1].error, /in time/);
+});
+
+test('the cache serves within the TTL, keeps no failure, and drops the least recently used', async () => {
+  let time = 0;
+  let loads = 0;
+  const cached = createCache({ max: 2, now: () => time });
+  const get = (key, value = key) => cached(key, 100, async () => (loads++, value));
+  await get('a');
+  await get('a');
+  assert.equal(loads, 1);
+  time = 100;
+  await get('a');
+  assert.equal(loads, 2);
+  await get('gone', null);
+  await get('gone', null);
+  assert.equal(loads, 4);
+  await assert.rejects(
+    cached('e', 100, async () => Promise.reject(new Error('down'))),
+    /down/,
+  );
+  assert.equal(await get('e'), 'e');
+  await get('a');
+  await get('c');
+  loads = 0;
+  await get('a');
+  assert.equal(loads, 0);
+  await get('e');
+  assert.equal(loads, 1);
 });

@@ -2,7 +2,7 @@ FROM docker.io/library/node:24.24.0-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
-COPY lib.mjs server.mjs ./
+COPY lib.mjs cache.mjs server.mjs ./
 USER node
 ENV PORT=8000
 EXPOSE 8000
