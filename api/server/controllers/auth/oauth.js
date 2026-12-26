@@ -2,6 +2,7 @@ const { CacheKeys } = require('librechat-data-provider');
 const { logger, DEFAULT_SESSION_EXPIRY } = require('@librechat/data-schemas');
 const {
   isEnabled,
+  accountRefusal,
   getAdminPanelUrl,
   isAdminPanelRedirect,
   generateAdminExchangeCode,
@@ -36,6 +37,11 @@ function createOAuthHandler(redirectUri = domains.client) {
       await checkBan(req, res);
       if (req.banned) {
         return;
+      }
+
+      const refusal = accountRefusal(req.user);
+      if (refusal) {
+        return res.redirect(`${domains.client}/login?redirect=false&error=${refusal}`);
       }
 
       /** Check if this is an admin panel redirect (cross-origin or same-origin subpath) */

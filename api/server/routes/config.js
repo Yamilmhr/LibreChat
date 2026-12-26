@@ -256,6 +256,7 @@ router.get('/', async function (req, res) {
       const payload = {
         ...preLoginPayload,
         socialLogins: baseConfig?.registration?.socialLogins ?? defaultSocialLogins,
+        ...(baseConfig?.registration?.approval === true && { registrationApproval: true }),
         turnstile: baseConfig?.turnstileConfig,
         productTracking: req.productTracking,
         rum: getRumConfig(baseConfig?.config?.telemetry),

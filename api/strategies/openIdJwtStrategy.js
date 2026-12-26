@@ -15,6 +15,7 @@ const {
   buildAuthUserDocCacheKey,
   getAuthUserDocCacheMode,
   getCurrentCachedAuthUserDoc,
+  accountRefusal,
   isAuthUserDeletionFenced,
   withAuthUserDeletionFence,
   getValidOpenIdReuseUserId,
@@ -201,6 +202,11 @@ const openIdJwtLogin = (openIdConfig) => {
                   message: 'Account deletion is in progress',
                   code: 'ACCOUNT_DELETION_IN_PROGRESS',
                 });
+                return;
+              }
+              const refusal = accountRefusal(user);
+              if (refusal) {
+                done(null, false, { message: 'Account is not active', code: refusal });
                 return;
               }
               if (

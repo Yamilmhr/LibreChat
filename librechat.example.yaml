@@ -698,6 +698,9 @@ registration:
   socialLogins: ['github', 'google', 'discord', 'openid', 'facebook', 'apple', 'saml']
   # allowedDomains:
   # - "gmail.com"
+  # People who sign up wait until an admin approves them in Settings > Users. Accounts an admin
+  # creates or invites do not wait. Needs ALLOW_REGISTRATION=true for the sign-up page itself.
+  # approval: false
   # How long a started social login may take to return from the provider (ms, default 600000)
   # oauthStateTtlMs: 600000
   # Pending SAML sign-ins per process when Redis is disabled. Captured at startup.

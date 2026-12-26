@@ -5496,6 +5496,8 @@ export type TStartupConfig = {
   serverDomain: string;
   emailLoginEnabled: boolean;
   registrationEnabled: boolean;
+  /** New accounts wait for an admin's approval. */
+  registrationApproval?: boolean;
   socialLoginEnabled: boolean;
   passwordResetEnabled: boolean;
   twoFactorAuthenticationRequired?: boolean;
@@ -7012,6 +7014,9 @@ export const configSchema = z.object({
       socialLogins: z.array(z.string()).optional(),
       bootstrap: registrationBootstrapSchema.optional(),
       allowedDomains: z.array(z.string()).optional(),
+      /** People who sign up wait for an admin's approval before their first sign-in. Accounts an
+       *  admin creates or invites, and the first administrator, do not wait. */
+      approval: z.boolean().optional(),
       /** Milliseconds a started social login may take to reach its callback; defaults to `DEFAULT_OAUTH_STATE_TTL_MS`. */
       oauthStateTtlMs: z.number().int().min(60_000).max(3_600_000).optional(),
       /** Per-process pending SAML requests when Redis is disabled. */
@@ -7795,6 +7800,14 @@ export enum ErrorTypes {
    */
   AUTH_BANNED = 'auth_banned',
   /**
+   * The credentials are right, but an admin has not approved the account yet
+   */
+  ACCOUNT_PENDING = 'account_pending',
+  /**
+   * The credentials are right, but an admin suspended or rejected the account
+   */
+  ACCOUNT_BLOCKED = 'account_blocked',
+  /**
    * Authentication request was not sent from this application's origin
    */
   AUTH_CROSS_ORIGIN = 'auth_cross_origin',
@@ -7898,6 +7911,10 @@ export enum AuthKeys {
  * Tab values for Settings Dialog
  */
 export enum SettingsTabValues {
+  /**
+   * Tab where admins manage accounts
+   */
+  USERS = 'users',
   /**
    * Tab for General Settings
    */

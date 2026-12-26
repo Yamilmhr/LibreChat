@@ -9,6 +9,7 @@ import type {
 } from '@librechat/data-schemas';
 import { EMAIL_DOMAIN_NOT_ALLOWED, isEmailDomainAllowed } from './domain';
 import { resolveAppConfigForUser } from '~/app/resolve';
+import { initialStatus } from './status';
 
 /** A login lookup's verdict: the account to continue as (or none yet), or the code the login fails with. */
 export type LoginUserResolution = { user: UserRecord | null; error: string | null };
@@ -110,7 +111,10 @@ export async function createUserOnce({
 
   const appConfig = configs[0];
 
-  const created = await createUserIfAbsent(newUser, getBalanceConfig(appConfig) ?? undefined);
+  const created = await createUserIfAbsent(
+    { ...newUser, ...initialStatus(appConfig, claimedRole ?? role) },
+    getBalanceConfig(appConfig) ?? undefined,
+  );
   if (created.ok) return { user: created.value, appConfig, created: true, error: null };
 
   const resolution = await lookup();

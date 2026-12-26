@@ -68,7 +68,8 @@ export function useSettingsContext(): SettingsContextValue {
 
   const balanceEnabled = startupConfig?.balance?.enabled === true;
   const creditsEnabled = balanceEnabled && startupConfig?.credits != null;
-  const canReviewCredits = creditsEnabled && user?.role === SystemRoles.ADMIN;
+  const canManageUsers = user?.role === SystemRoles.ADMIN;
+  const canReviewCredits = creditsEnabled && canManageUsers;
   const langfuseConnectionAccess = startupConfig?.langfuseConnectionAccess === true;
   const langfusePromptSyncAccess = startupConfig?.langfusePromptSyncAccess === true;
   const adminPanelURL = startupConfig?.adminPanelURL ?? '';
@@ -129,6 +130,7 @@ export function useSettingsContext(): SettingsContextValue {
       balanceEnabled,
       creditsEnabled,
       canReviewCredits,
+      canManageUsers,
       hasAnyPersonalizationFeature,
       hasMemoryOptOut,
       hasMemoryAccess,
@@ -165,6 +167,7 @@ export function useSettingsContext(): SettingsContextValue {
       balanceEnabled,
       creditsEnabled,
       canReviewCredits,
+      canManageUsers,
       hasAnyPersonalizationFeature,
       hasMemoryOptOut,
       hasMemoryAccess,

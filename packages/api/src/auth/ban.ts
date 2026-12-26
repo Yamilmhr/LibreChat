@@ -3,7 +3,9 @@ import { logger } from '@librechat/data-schemas';
 import { ErrorTypes } from 'librechat-data-provider';
 import type { UserGenerationControl } from '../user/generations';
 import type { UserDocumentId } from './verification';
+import type { AccountState } from './status';
 import { stopUserGenerations } from '../user/generations';
+import { accountRefusal } from './status';
 
 export class BanLogStore extends Keyv {
   override async delete(key: string | string[]): Promise<boolean> {
@@ -43,16 +45,16 @@ export async function checkStoredAccountBan(
 
 /**
  * Reads the user that a token refresh would sign in, and that user's account ban at the same
- * time. A banned account reads as missing, which every refresh path already refuses. The ban read
+ * time. A banned account, or one that is not active, reads as missing, which every refresh path already refuses. The ban read
  * runs in parallel with the user read, so a refresh waits for no extra round trip.
  */
-export function createRefreshUserLookup<User>(deps: {
+export function createRefreshUserLookup<User extends AccountState>(deps: {
   getUserById: (id: string, projection: string) => Promise<User | null>;
   isBanned: (id: string) => Promise<boolean>;
 }): (id: string, projection: string) => Promise<User | null> {
   return async (id, projection) => {
     const [user, banned] = await Promise.all([deps.getUserById(id, projection), deps.isBanned(id)]);
-    return banned ? null : user;
+    return banned || accountRefusal(user) ? null : user;
   };
 }
 

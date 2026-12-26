@@ -2,6 +2,8 @@ import { useState, memo, useRef } from 'react';
 import { useSetAtom } from 'jotai';
 import { useSetRecoilState } from 'recoil';
 import * as Menu from '@ariakit/react/menu';
+import { useStoreState } from '@ariakit/react/store';
+import { SettingsTabValues, SystemRoles } from 'librechat-data-provider';
 import { GearIcon, Avatar, TooltipAnchor, useMenuEscape } from '@librechat/client';
 import {
   Archive,
@@ -13,15 +15,17 @@ import {
   LogOut,
   Scale,
   ShieldCheck,
+  Users,
 } from 'lucide-react';
+import type { RefObject } from 'react';
 import { ArchivedChatsModal } from '~/components/Nav/SettingsTabs/General/ArchivedChatsModal';
 import { filesDialogTriggerAtom, showFilesDialogAtom } from '~/store/filesDialog';
+import { useAccountsQuery, useGetStartupConfig } from '~/data-provider';
 import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
 import SidebarIcon from '~/components/UnifiedSidebar/icons/Icon';
-import { useGetStartupConfig } from '~/data-provider';
+import { openSettingsAtom, settingsOpenAtom } from './Settings';
 import { useAuthContext } from '~/hooks/AuthContext';
 import { openInNewTab, policyUrls } from '~/utils';
-import { settingsOpenAtom } from './Settings';
 import { useLocalize } from '~/hooks';
 import store from '~/store';
 
@@ -100,6 +104,35 @@ function HelpSubmenu({
         )}
       </Menu.Menu>
     </Menu.MenuProvider>
+  );
+}
+
+/** Opens the accounts an admin manages, with how many wait for approval. */
+function UsersItem({ trigger }: { trigger: RefObject<HTMLButtonElement> }) {
+  const localize = useLocalize();
+  const openSettings = useSetAtom(openSettingsAtom);
+  /** Read when the menu opens, so an admin's page load asks for nothing more. */
+  const open = useStoreState(Menu.useMenuContext(), 'open');
+  const { data } = useAccountsQuery({ status: 'pending', limit: 1 }, open === true);
+  const waiting = data?.counts.pending ?? 0;
+
+  return (
+    <Menu.MenuItem
+      onClick={() => openSettings({ tab: SettingsTabValues.USERS, trigger: trigger.current })}
+      className="select-item text-sm"
+      data-testid="nav-users"
+      aria-label={
+        waiting > 0 ? localize('com_ui_accounts_manage_waiting', { count: waiting }) : undefined
+      }
+    >
+      <Users className="icon-md" aria-hidden="true" />
+      <span className="flex-1">{localize('com_ui_accounts_manage')}</span>
+      {waiting > 0 && (
+        <span className="bg-status-warning-subtle text-status-warning rounded-full px-2 text-xs tabular-nums">
+          {waiting}
+        </span>
+      )}
+    </Menu.MenuItem>
   );
 }
 
@@ -216,6 +249,7 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
           <GearIcon className="icon-md" aria-hidden="true" />
           {localize('com_nav_settings')}
         </Menu.MenuItem>
+        {user?.role === SystemRoles.ADMIN && <UsersItem trigger={accountSettingsButtonRef} />}
         <Menu.MenuSeparator className="bg-surface-hover -mx-1 my-1 h-px border-0" />
         <Menu.MenuItem onClick={() => logout()} className="select-item text-sm">
           <LogOut className="icon-md" aria-hidden="true" />

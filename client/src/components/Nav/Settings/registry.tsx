@@ -64,6 +64,7 @@ import { showLiaAtom } from '~/components/Lia/store';
 import { autoScrollAtom } from '~/store/autoScroll';
 import Avatar from '../SettingsTabs/Account/Avatar';
 import CodeEnvironments from './CodeEnvironments';
+import Accounts from '~/components/Accounts/List';
 import Review from '~/components/Balance/Review';
 import About from '../SettingsTabs/About/About';
 import TopUp from '~/components/Balance/TopUp';
@@ -73,7 +74,8 @@ import MemoryToggle from './MemoryToggle';
 import DisplayName from './DisplayName';
 import store from '~/store';
 
-const { GENERAL, CHAT, SPEECH, INTEGRATIONS, DATA, MEMORIES, ACCOUNT, ABOUT } = SettingsTabValues;
+const { GENERAL, CHAT, SPEECH, INTEGRATIONS, DATA, MEMORIES, ACCOUNT, USERS, ABOUT } =
+  SettingsTabValues;
 
 export const registry: SettingEntry[] = [
   // General · Appearance
@@ -951,6 +953,27 @@ export const registry: SettingEntry[] = [
     labelKey: 'com_ui_settings_label_delete_account',
     show: (ctx) => ctx.allowAccountDeletion,
     Component: DeleteAccount,
+  },
+
+  // Users
+  {
+    id: 'accounts',
+    tab: USERS,
+    section: 'users',
+    labelKey: 'com_ui_accounts_manage',
+    keywords: [
+      'users',
+      'accounts',
+      'approve',
+      'suspend',
+      'block',
+      'admin',
+      'کاربران',
+      'تأیید ثبت‌نام',
+      'تعلیق',
+    ],
+    show: (ctx) => ctx.canManageUsers === true,
+    Component: Accounts,
   },
 
   // About

@@ -11,6 +11,7 @@ import type { GetRemoteAgentPermissionsDeps } from './service';
 import { isTwoFactorEnrollmentRequired } from '~/auth/twoFactor';
 import { getRemoteAgentPermissions } from './service';
 import { getSafeErrorMetadata } from '~/utils/errors';
+import { accountRefusal } from '~/auth/status';
 
 export interface ApiKeyAuthDependencies {
   validateAgentApiKey: (apiKey: string) => Promise<{
@@ -116,6 +117,16 @@ export function createRequireApiKeyAuth(deps: ApiKeyAuthDependencies) {
             message: 'User not found for this API key',
             type: 'invalid_request_error',
             code: 'invalid_api_key',
+          },
+        });
+      }
+
+      if (accountRefusal(user)) {
+        return res.status(403).json({
+          error: {
+            message: 'This account is not active',
+            type: 'permission_error',
+            code: 'account_inactive',
           },
         });
       }

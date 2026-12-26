@@ -213,6 +213,7 @@ import {
   defaultRate,
 } from './tx';
 import { createTransactionMethods, type TransactionMethods } from './transaction';
+import { createAccountMethods, type AccountMethods } from './account';
 import { createCreditOrderMethods, type CreditOrderMethods } from './creditOrder';
 import { createSpendTokensMethods, type SpendTokensMethods } from './spendTokens';
 import {
@@ -422,6 +423,7 @@ export type AllMethods = {
   ChatProjectAccessMethods &
   TxMethods &
   TransactionMethods &
+  AccountMethods &
   CreditOrderMethods &
   SpendTokensMethods &
   PromptMethods &
@@ -719,6 +721,7 @@ export function createMethods(
     /* Tier 3 */
     ...txMethods,
     ...transactionMethods,
+    ...createAccountMethods(mongoose),
     ...createCreditOrderMethods(mongoose),
     ...spendTokensMethods,
     ...promptMethods,
@@ -857,6 +860,7 @@ export type {
   ChatProjectAccessMethods,
   TxMethods,
   TransactionMethods,
+  AccountMethods,
   CreditOrderMethods,
   SpendTokensMethods,
   PromptMethods,

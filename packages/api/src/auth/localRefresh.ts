@@ -4,7 +4,7 @@ import {
   AUTH_SESSION_CHECK_UNAVAILABLE,
   TWO_FACTOR_ENROLLMENT_REQUIRED_CODE,
 } from 'librechat-data-provider';
-import type { ISession, OIDCTokens } from '@librechat/data-schemas';
+import type { ISession, IUser, OIDCTokens } from '@librechat/data-schemas';
 import type { Request, Response } from 'express';
 import type { TwoFactorConfigReader, TokenIssuance, TwoFactorAccount } from './twoFactor';
 import {
@@ -47,7 +47,8 @@ type RefreshUser = Pick<
   | 'twoFactorEnabled'
   | 'twoFactorEnrolledAt'
   | 'credentialsChangedAt'
->;
+> &
+  Pick<IUser, 'status'>;
 
 type RefreshSession = Pick<ISession, 'expiration' | 'previousRefreshTokens' | 'authMethod'> & {
   _id: UserIdentifier;

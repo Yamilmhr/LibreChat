@@ -1,5 +1,5 @@
 import mongoose, { QueryFilter } from 'mongoose';
-import { AUTH_USER_DOC_MAX_AGE_MS } from 'librechat-data-provider';
+import { ACCOUNT_STATUSES, AUTH_USER_DOC_MAX_AGE_MS } from 'librechat-data-provider';
 import type {
   ChannelStorageConfig,
   BalanceRefillMode,
@@ -55,6 +55,8 @@ interface UserMethodDeps {
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Timers can fire a millisecond early, so the wait outlasts a cached document by this much. */
+/** Nothing runs on behalf of an account in one of these states. */
+const BLOCKED_STATUSES = ACCOUNT_STATUSES.filter((status) => status !== 'active');
 const AUTH_USER_DOC_EXPIRY_MARGIN_MS = 100;
 
 /** Cached auth documents evicted at once when a reset touches every user. */
@@ -919,8 +921,11 @@ export function createUserMethods(
   async function isAgentTriggerPrincipalActive(userId: string): Promise<boolean> {
     const User = mongoose.models.User;
     return (
-      (await User.exists({ _id: userId, agentTriggerDeletionStartedAt: { $exists: false } })) !=
-      null
+      (await User.exists({
+        _id: userId,
+        agentTriggerDeletionStartedAt: { $exists: false },
+        status: { $nin: BLOCKED_STATUSES },
+      })) != null
     );
   }
 
@@ -1014,6 +1019,7 @@ export function createUserMethods(
       (await User.exists({
         _id: userId,
         agentTriggerDeletionStartedAt: { $exists: false },
+        status: { $nin: BLOCKED_STATUSES },
         subagentAdmissionFences: { $not: { $elemMatch: { expiresAt: { $gt: new Date() } } } },
       })) != null
     );

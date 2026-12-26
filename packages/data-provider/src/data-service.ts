@@ -123,6 +123,7 @@ import type * as mod from './marketplaceModeration';
 import type * as inst from './marketplaceInstall';
 import type { TFileConfig } from './file-config';
 import type * as l from './marketplaceRead';
+import type * as ac from './types/accounts';
 import type * as cr from './types/credits';
 import type * as tl from './types/tools';
 import type * as t from './types';
@@ -1793,6 +1794,26 @@ export function rejectCreditOrder(
 
 export function grantCredits(payload: cr.TCreditGrantBody): Promise<cr.TCreditOrderResponse> {
   return request.post(endpoints.adminCreditGrants(), payload);
+}
+
+export function getAdminAccounts(
+  params: ac.TAdminAccountsParams,
+): Promise<ac.TAdminAccountsResponse> {
+  return request.get(endpoints.adminAccounts(params));
+}
+
+export function setAccountStatus(
+  id: string,
+  payload: ac.TAccountStatusBody,
+): Promise<ac.TAdminAccountResponse> {
+  return request.patch(endpoints.adminAccountStatus(id), payload);
+}
+
+export function setAccountCredits(
+  id: string,
+  payload: ac.TAccountCreditsBody,
+): Promise<ac.TAdminAccountResponse> {
+  return request.put(endpoints.adminAccountCredits(id), payload);
 }
 
 export function genTitle(payload: m.TGenTitleRequest): Promise<m.TGenTitleResponse> {

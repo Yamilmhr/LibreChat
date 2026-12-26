@@ -78,8 +78,11 @@ marketplace:
   moderation:
     autoApprove: ['prompt', 'agent']
 
+# The sign-up page is shown with ALLOW_REGISTRATION=true in .env. With approval on, whoever signs
+# up waits until an admin approves the account in Settings > Users.
 registration:
   socialLogins: []
+  approval: true
 
 # Voice. The microphone and Read aloud work in the browser with no key and no setting here: speech
 # goes to the browser's own service, and each person picks the language to dictate in under

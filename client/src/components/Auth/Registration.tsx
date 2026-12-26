@@ -48,12 +48,18 @@ const Registration: React.FC = () => {
   // only require captcha if we have a siteKey
   const requireCaptcha = Boolean(startupConfig?.turnstile?.siteKey);
 
+  /** An invited person is approved already; anyone else waits when the deployment says so. */
+  const waits = startupConfig?.registrationApproval === true && token == null;
+
   const registerUser = useRegisterUserMutation({
     onMutate: () => {
       setIsSubmitting(true);
     },
     onSuccess: () => {
       setIsSubmitting(false);
+      if (waits) {
+        return;
+      }
       setCountdown(3);
       const timer = setInterval(() => {
         setCountdown((prevCountdown) => {
@@ -131,7 +137,18 @@ const Registration: React.FC = () => {
 
   return (
     <>
-      {registerUser.isSuccess && countdown > 0 && (
+      {registerUser.isSuccess && waits && (
+        <div
+          className="border-status-success-border bg-status-success-subtle text-text-primary mt-4 rounded-md border px-3 py-2 text-sm"
+          role="alert"
+        >
+          {localize('com_auth_registration_success_approval')}
+          {startupConfig?.emailEnabled === true && (
+            <> {localize('com_auth_registration_success_generic')}</>
+          )}
+        </div>
+      )}
+      {registerUser.isSuccess && !waits && countdown > 0 && (
         <div
           className="border-status-success-border bg-status-success-subtle text-text-secondary rounded-md border px-3 py-2 text-sm tabular-nums"
           role="alert"
@@ -147,8 +164,14 @@ const Registration: React.FC = () => {
       )}
       {!startupConfigError && startupConfig != null && (
         <>
+          {waits && !registerUser.isSuccess && (
+            <p className="text-text-secondary mt-2 text-center text-sm">
+              {localize('com_auth_registration_approval_note')}
+            </p>
+          )}
           <form
             className="mt-6"
+            hidden={waits && registerUser.isSuccess}
             aria-label="Registration form"
             method="POST"
             onSubmit={handleSubmit((data: TRegisterUser) =>

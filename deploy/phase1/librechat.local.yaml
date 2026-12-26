@@ -59,8 +59,11 @@ marketplace:
   moderation:
     autoApprove: ['prompt', 'agent']
 
+# The sign-up page is shown with ALLOW_REGISTRATION=true in .env. With approval on, whoever signs
+# up waits until an admin approves the account in Settings > Users.
 registration:
   socialLogins: []
+  approval: true
 
 # Paper search (the scholar service in docker-compose.yml). LibreChat blocks MCP servers on
 # private addresses unless listed here; this one is our own container.

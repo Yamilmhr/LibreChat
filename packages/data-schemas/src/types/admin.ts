@@ -1300,6 +1300,9 @@ export const AUDIT_ACTIONS = [
   /** Account lifecycle; `role_changed` covers IdP-driven role assignment. */
   'user.deleted',
   'user.role_changed',
+  /** An admin approved, rejected, suspended or reactivated an account, or set its credits. */
+  'user.status_changed',
+  'user.credits_set',
   /** Resource ACL (sharing) changes. */
   'acl.granted',
   'acl.revoked',
@@ -1395,6 +1398,8 @@ export const AUDIT_ACTION_CATEGORY: Record<AuditAction, AuditCategory> = {
   'config.reloaded': 'config',
   'user.deleted': 'user',
   'user.role_changed': 'user',
+  'user.status_changed': 'user',
+  'user.credits_set': 'user',
   'acl.granted': 'acl',
   'acl.revoked': 'acl',
   'acl.public_changed': 'acl',

@@ -3,6 +3,7 @@ import type { AppConfig, BalanceConfig, NewUserData, UserRecord } from '@librech
 import type { ZodIssue } from 'zod';
 import { getSafeErrorMetadata } from '~/utils/errors';
 import { withBootstrapRole } from './bootstrap';
+import { initialStatus } from './status';
 
 type UserId = UserRecord['_id'];
 type Input = { email: string; password: string; name?: string; username?: string };
@@ -97,6 +98,7 @@ export function createLocalRegistration(
             avatar: null,
             role,
             password: await deps.hash(password),
+            ...initialStatus(config, role),
             ...trusted,
           };
           const disableTTL = deps.disableTTL();

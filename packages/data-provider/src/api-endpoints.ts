@@ -3,6 +3,7 @@ import type {
   TArtifactVersionRef,
   TArtifactListParams,
 } from './types/exhibits';
+import type { TAdminAccountsParams } from './types/accounts';
 import type { StartupConfigContext } from './config';
 import type { DeadLetterParams } from './types/dead';
 import type * as l from './marketplaceRead';
@@ -320,6 +321,13 @@ export const adminCreditOrders = (status?: 'pending') =>
 export const adminCreditOrder = (id: string, action: 'approve' | 'reject') =>
   `${credits()}/admin/orders/${encodeURIComponent(id)}/${action}`;
 export const adminCreditGrants = () => `${credits()}/admin/grants`;
+
+export const adminAccounts = (params: TAdminAccountsParams = {}) =>
+  `${BASE_URL}/api/admin/accounts${buildQuery({ ...params })}`;
+export const adminAccountStatus = (id: string) =>
+  `${BASE_URL}/api/admin/accounts/${encodeURIComponent(id)}/status`;
+export const adminAccountCredits = (id: string) =>
+  `${BASE_URL}/api/admin/accounts/${encodeURIComponent(id)}/credits`;
 
 export const genTitle = (conversationId: string) =>
   `${conversationsRoot}/gen_title/${encodeURIComponent(conversationId)}`;

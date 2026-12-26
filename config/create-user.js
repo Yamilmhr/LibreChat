@@ -106,7 +106,11 @@ or the user will need to attempt logging in to have a verification link sent to 
   }
 
   const user = { email, password, name, username, confirm_password: password };
-  const additionalData = { emailVerified, ...(provider !== undefined ? { provider } : {}) };
+  const additionalData = {
+    emailVerified,
+    status: 'active',
+    ...(provider !== undefined ? { provider } : {}),
+  };
   let result;
   try {
     result = await registerUser(user, additionalData);

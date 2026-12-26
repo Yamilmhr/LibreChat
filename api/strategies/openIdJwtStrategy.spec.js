@@ -44,6 +44,7 @@ jest.mock('@librechat/api', () => ({
   buildAuthUserDocCacheKey: jest.fn(() => 'auth-user-doc-key'),
   getAuthUserDocCacheMode: jest.fn(() => 'off'),
   getCurrentCachedAuthUserDoc: jest.fn(),
+  accountRefusal: jest.requireActual('@librechat/api').accountRefusal,
   isAuthUserDeletionFenced: jest.requireActual('@librechat/api').isAuthUserDeletionFenced,
   withAuthUserDeletionFence: jest.requireActual('@librechat/api').withAuthUserDeletionFence,
   getValidOpenIdReuseUserId: jest.fn(),

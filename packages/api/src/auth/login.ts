@@ -3,7 +3,7 @@ import {
   TWO_FACTOR_ENROLLMENT_REQUIRED_CODE,
   TWO_FACTOR_FEDERATED_LOGIN_BLOCKED_CODE,
 } from 'librechat-data-provider';
-import type { AppConfig, AuthMethod } from '@librechat/data-schemas';
+import type { AppConfig, AuthMethod, IUser } from '@librechat/data-schemas';
 import type { Request, Response } from 'express';
 import type { TwoFactorConfigReader, StoredTwoFactorAccount } from './twoFactor';
 import type { UserDocumentId } from '~/auth/verification';
@@ -19,8 +19,9 @@ import {
 } from './twoFactor';
 import { sanitizeAzureUser } from '~/cdn/response';
 import { clearCloudFrontCookies } from '~/cdn';
+import { accountRefusal } from './status';
 
-type LoginUser = StoredTwoFactorAccount & { __v?: number };
+type LoginUser = StoredTwoFactorAccount & Pick<IUser, 'status'> & { __v?: number };
 /** `authMethod` is set by the credential check that ran ahead of this controller (local, LDAP,
  *  passkey); it falls back to `'local'` when nothing set it. */
 type LoginRequest = Request & { user?: LoginUser; authMethod?: AuthMethod };
@@ -65,6 +66,12 @@ export function createLoginController(deps: LoginDependencies) {
     try {
       if (!req.user) {
         return res.status(400).json({ message: 'Invalid credentials' });
+      }
+
+      const refusal = accountRefusal(req.user);
+      if (refusal) {
+        logger.warn(`[loginController] Refused a sign-in: ${refusal} [userId: ${req.user._id}]`);
+        return res.status(403).json({ code: refusal, message: refusal });
       }
 
       if (isCredentialLoginBlockedByTwoFactorPolicy(req.user)) {

@@ -97,14 +97,19 @@ request.setLogoutPendingCheck(isLogoutPending);
 /** `document.prerendering` is not yet part of TypeScript's DOM types. */
 const isPrerendering = (): boolean =>
   (document as Document & { prerendering?: boolean }).prerendering === true;
+const LOGIN_CODES: ReadonlySet<string> = new Set([
+  ErrorTypes.AUTH_CROSS_ORIGIN,
+  ErrorTypes.ACCOUNT_PENDING,
+  ErrorTypes.ACCOUNT_BLOCKED,
+  TWO_FACTOR_FEDERATED_LOGIN_BLOCKED_CODE,
+]);
+
 /**
  * Only recognized codes override the HTTP status used by the login error translation.
  */
 const getLoginErrorText = (error: TResError): string | undefined => {
   const code = error?.response?.data?.code;
-  return code === ErrorTypes.AUTH_CROSS_ORIGIN || code === TWO_FACTOR_FEDERATED_LOGIN_BLOCKED_CODE
-    ? code
-    : error?.message;
+  return code != null && LOGIN_CODES.has(code) ? code : error?.message;
 };
 
 const useAuthRoles = (isAuthenticated: boolean, userRoleName: string) => {

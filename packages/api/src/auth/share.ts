@@ -1,10 +1,12 @@
 import jwt from 'jsonwebtoken';
 import { SystemRoles } from 'librechat-data-provider';
 import type { NextFunction, Request, Response } from 'express';
+import type { IUser } from '@librechat/data-schemas';
 import type { StoredTwoFactorAccount, TokenIssuance } from './twoFactor';
 import type { CloudFrontCookieScope } from '~/cdn/cloudfront-cookies';
 import { isTokenRetired, isTwoFactorEnrollmentRequired } from './twoFactor';
 import { clearEnrollmentViewer } from './gates';
+import { accountRefusal } from './status';
 import { isEnabled } from '~/utils';
 
 type ShareUser = Pick<
@@ -19,7 +21,8 @@ type ShareUser = Pick<
   | 'twoFactorEnabled'
   | 'twoFactorEnrolledAt'
   | 'credentialsChangedAt'
->;
+> &
+  Pick<IUser, 'status'>;
 type ShareRequest = Request & {
   user?: ShareUser;
   authStrategy?: string;
@@ -118,7 +121,7 @@ export function createOptionalShareFileAuth(deps: ShareFileAuthDependencies) {
       const user = await deps.runAsSystem(() =>
         deps.getUserById(verified.userId, '-password -__v -totpSecret -backupCodes'),
       );
-      if (!user) {
+      if (!user || accountRefusal(user)) {
         next();
         return;
       }

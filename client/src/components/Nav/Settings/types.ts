@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { SettingsTabValues } from 'librechat-data-provider';
-import { MessageSquare, Info, Brain, Plug } from 'lucide-react';
+import { MessageSquare, Info, Brain, Plug, Users } from 'lucide-react';
 import { GearIcon, DataIcon, UserIcon, SpeechIcon } from '@librechat/client';
 import type { ComponentType, ReactNode } from 'react';
 import type { TranslationKeys } from '~/hooks';
@@ -14,6 +14,7 @@ export type SettingsTab =
   | SettingsTabValues.DATA
   | SettingsTabValues.MEMORIES
   | SettingsTabValues.ACCOUNT
+  | SettingsTabValues.USERS
   | SettingsTabValues.ABOUT;
 
 export type SectionId =
@@ -41,6 +42,7 @@ export type SectionId =
   | 'security'
   | 'connections'
   | 'billing'
+  | 'users'
   | 'about';
 
 export interface SettingsContextValue {
@@ -50,6 +52,8 @@ export interface SettingsContextValue {
   creditsEnabled?: boolean;
   /** Top-up is on and the person is an admin, who reviews requests. */
   canReviewCredits?: boolean;
+  /** The person is an admin, who approves, suspends and limits accounts. */
+  canManageUsers?: boolean;
   hasAnyPersonalizationFeature: boolean;
   hasMemoryOptOut: boolean;
   /** Memories can be used and read, the permissions the sidebar entry was gated on. */
@@ -207,6 +211,13 @@ export const TABS: TabMeta[] = [
       { id: 'billing', labelKey: 'com_ui_settings_section_billing' },
       { id: 'danger', labelKey: 'com_ui_settings_section_danger_zone', danger: true },
     ],
+  },
+  {
+    id: SettingsTabValues.USERS,
+    labelKey: 'com_ui_accounts',
+    icon: createElement(Users, { className: 'icon-sm', 'aria-hidden': true }),
+    sections: [{ id: 'users', labelKey: 'com_ui_accounts' }],
+    show: (ctx) => ctx.canManageUsers === true,
   },
   {
     id: SettingsTabValues.ABOUT,

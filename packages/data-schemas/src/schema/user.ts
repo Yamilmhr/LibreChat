@@ -1,5 +1,5 @@
 import { Schema } from 'mongoose';
-import { SystemRoles, STATEFUL_CODE_ENVIRONMENTS } from 'librechat-data-provider';
+import { SystemRoles, ACCOUNT_STATUSES, STATEFUL_CODE_ENVIRONMENTS } from 'librechat-data-provider';
 import { applySearchTokens } from '~/models/plugins/searchTokens';
 import { isReservedTenantId } from '~/config/tenantContext';
 import { USER_SEARCH_TOKEN_FIELDS } from '~/utils/search';
@@ -180,6 +180,10 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
     termsAcceptedSource: {
       type: String,
       enum: ['migration'],
+    },
+    status: {
+      type: String,
+      enum: ACCOUNT_STATUSES,
     },
     agentTriggerDeletionStartedAt: {
       type: Date,

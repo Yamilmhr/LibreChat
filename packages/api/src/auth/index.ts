@@ -1,5 +1,6 @@
 export * from './ban';
 export * from './domain';
+export * from './status';
 export * from './authMethod';
 export * from './openid';
 export * from './saml';

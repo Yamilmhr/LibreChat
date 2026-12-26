@@ -8,6 +8,7 @@ import {
   buildAuthUserDocCacheKey,
   invalidateCachedAuthUserDoc,
 } from './userDocCache';
+import { accountRefusal } from './status';
 
 /** Fields the JWT bearer path reads; the deletion fence is opt-in on the schema. */
 export const JWT_USER_PROJECTION =
@@ -24,6 +25,8 @@ export interface JwtUserLookup {
   user: IUser | CachedAuthUser | null;
   /** True when the account deletion fence is set. */
   deleting: boolean;
+  /** Why an account that is pending, suspended or rejected may not be used. */
+  refusal?: ReturnType<typeof accountRefusal>;
   /**
    * Called once the request is accepted: evicts the cached document when the caller wrote to
    * the user, otherwise caches a document that was read from the database.
@@ -61,6 +64,7 @@ export async function loadJwtUser(
       return {
         user: cached,
         deleting: false,
+        refusal: accountRefusal(cached),
         remember: async (userChanged) => {
           if (userChanged) {
             await invalidateCachedAuthUserDoc(store, { userId, cacheKey });
@@ -75,12 +79,14 @@ export async function loadJwtUser(
     runAsSystem(() => deps.getUserById(userId, JWT_USER_PROJECTION)),
   );
   const deleting = user?.agentTriggerDeletionStartedAt != null;
-  if (!user || deleting || !store || !cacheKey) {
-    return { user, deleting, remember: noop };
+  const refusal = accountRefusal(user);
+  if (!user || deleting || refusal || !store || !cacheKey) {
+    return { user, deleting, refusal, remember: noop };
   }
   return {
     user,
     deleting,
+    refusal,
     remember: async (userChanged) => {
       if (userChanged) {
         await invalidateCachedAuthUserDoc(store, { userId, cacheKey });

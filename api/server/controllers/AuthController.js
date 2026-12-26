@@ -76,7 +76,8 @@ const OPENID_REUSE_MAX_SESSION_AGE_MS = math(
 
 const registrationController = async (req, res) => {
   try {
-    const response = await registerUser(req.body);
+    /** An invitation is the approval; anyone else may have to wait for one. */
+    const response = await registerUser(req.body, req.invite ? { status: 'active' } : undefined);
     const { status, message } = response;
     /** Consume the invite only once the account exists. `registerUser` returns the same
      * 200 whether it created a user or found the email already in use, so the decision

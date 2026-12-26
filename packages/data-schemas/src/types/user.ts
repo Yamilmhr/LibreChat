@@ -1,5 +1,6 @@
 import type {
   TUserFavorite,
+  TAccountStatus,
   RefillIntervalUnit,
   BalanceRefillMode,
   StatefulCodeEnvironment,
@@ -71,6 +72,8 @@ export interface IUser extends Document {
   termsAcceptedAt?: Date | null;
   /** Present only when termsAcceptedAt was backfilled by config/migrate-terms-timestamp.js. */
   termsAcceptedSource?: 'migration';
+  /** Whether the account may be used; absent on accounts that predate it, which are active. */
+  status?: TAccountStatus;
   /** Internal fence that prevents agent-trigger admission during account deletion. */
   agentTriggerDeletionStartedAt?: Date;
   /** Durable identity shared by every offline recovery of this erasure attempt. */

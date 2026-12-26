@@ -21,6 +21,7 @@ jest.mock('@librechat/data-schemas', () => ({
 
 jest.mock('@librechat/api', () => ({
   isEnabled: (...args) => mockIsEnabled(...args),
+  accountRefusal: jest.requireActual('@librechat/api').accountRefusal,
   getAdminPanelUrl: (...args) => mockGetAdminPanelUrl(...args),
   isAdminPanelRedirect: (...args) => mockIsAdminPanelRedirect(...args),
   generateAdminExchangeCode: (...args) => mockGenerateAdminExchangeCode(...args),
@@ -151,6 +152,22 @@ describe('createOAuthHandler', () => {
     expect(mockSendOpenIDAuthResponse).not.toHaveBeenCalled();
     expect(mockSetAuthTokens).not.toHaveBeenCalled();
     expect(next).not.toHaveBeenCalled();
+  });
+
+  it('sends an account that waits for approval back to the login page without a session', async () => {
+    const handler = createOAuthHandler('http://admin.example.com/auth/openid/callback');
+    const req = buildReq();
+    req.user.status = 'pending';
+    const res = buildRes();
+
+    await handler(req, res, jest.fn());
+
+    expect(res.redirect).toHaveBeenCalledTimes(1);
+    expect(res.redirect).toHaveBeenCalledWith(
+      expect.stringContaining('/login?redirect=false&error=account_pending'),
+    );
+    expect(mockGenerateToken).not.toHaveBeenCalled();
+    expect(mockSetAuthTokens).not.toHaveBeenCalled();
   });
 
   it('publishes the standard OpenID login through the durable generation service', async () => {

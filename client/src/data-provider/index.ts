@@ -12,6 +12,7 @@ export * from './Insights';
 export * from './Memories';
 export * from './Messages';
 export * from './Credits';
+export * from './Accounts';
 export * from './Misc';
 export * from './Projects';
 /* Scheduled chats */

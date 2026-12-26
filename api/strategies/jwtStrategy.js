@@ -27,7 +27,7 @@ const jwtLogin = () =>
           done(null, false, { message: 'Agent trigger token is not valid for this endpoint' });
           return;
         }
-        const { user, deleting, remember } = await loadJwtUser(payload?.id, {
+        const { user, deleting, refusal, remember } = await loadJwtUser(payload?.id, {
           getUserById,
           cacheMode: getAuthUserDocCacheMode(),
           getCacheStore: () => getLogStores(CacheKeys.AUTH_USER_DOC),
@@ -37,6 +37,10 @@ const jwtLogin = () =>
             message: 'Account deletion is in progress',
             code: 'ACCOUNT_DELETION_IN_PROGRESS',
           });
+          return;
+        }
+        if (refusal) {
+          done(null, false, { message: 'Account is not active', code: refusal });
           return;
         }
         if (user) {
