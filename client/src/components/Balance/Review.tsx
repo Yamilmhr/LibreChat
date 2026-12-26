@@ -8,16 +8,10 @@ import {
   useRejectCreditOrderMutation,
   useApproveCreditOrderMutation,
 } from '~/data-provider';
-import {
-  errorKey,
-  formatDate,
-  formatPrice,
-  formatCredits,
-  STATUS_TONES,
-  STATUS_LABELS,
-} from './labels';
+import { errorKey, formatDate, formatPrice, formatCredits } from './labels';
 import useBalanceDisplay from '~/hooks/useBalanceDisplay';
 import useLocalize from '~/hooks/useLocalize';
+import Status from './Status';
 
 const MAX_REASON = 500;
 
@@ -53,10 +47,7 @@ function Row({ order }: { order: TAdminCreditOrder }) {
             )}
           </div>
           <div className="text-text-secondary text-xs">
-            {formatDate(order.createdAt)} ·{' '}
-            <span className={STATUS_TONES[order.status]}>
-              {localize(STATUS_LABELS[order.status])}
-            </span>
+            {formatDate(order.createdAt)} · <Status status={order.status} />
           </div>
         </div>
       </div>

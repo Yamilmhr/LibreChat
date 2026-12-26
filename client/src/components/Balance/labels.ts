@@ -1,5 +1,7 @@
 import { formatBalanceAmount } from '@librechat/chat';
+import { Ban, Clock, Loader, CircleX, TimerOff, CircleCheck, TriangleAlert } from 'lucide-react';
 import type { TCreditErrorCode, TCreditOrderStatus, TCreditPrice } from 'librechat-data-provider';
+import type { LucideIcon } from 'lucide-react';
 import type { TranslationKeys } from '~/hooks/useLocalize';
 import type { CurrencyConfig } from '~/utils';
 import { getResponseErrorCode } from '~/utils/errors';
@@ -17,11 +19,21 @@ export const STATUS_LABELS: Record<TCreditOrderStatus, TranslationKeys> = {
 export const STATUS_TONES: Record<TCreditOrderStatus, string> = {
   pending: 'text-status-warning',
   crediting: 'text-status-info',
-  credited: 'text-text-primary',
+  credited: 'text-status-success',
   rejected: 'text-text-destructive',
   cancelled: 'text-text-tertiary',
   expired: 'text-text-tertiary',
   failed: 'text-text-destructive',
+};
+
+export const STATUS_ICONS: Record<TCreditOrderStatus, LucideIcon> = {
+  pending: Clock,
+  crediting: Loader,
+  credited: CircleCheck,
+  rejected: CircleX,
+  cancelled: Ban,
+  expired: TimerOff,
+  failed: TriangleAlert,
 };
 
 const ERRORS: Partial<Record<TCreditErrorCode, TranslationKeys>> = {

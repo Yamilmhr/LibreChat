@@ -8,16 +8,10 @@ import {
   useRequestCreditsMutation,
   useCancelCreditOrderMutation,
 } from '~/data-provider';
-import {
-  errorKey,
-  formatDate,
-  formatPrice,
-  formatCredits,
-  STATUS_TONES,
-  STATUS_LABELS,
-} from './labels';
+import { errorKey, formatDate, formatPrice, formatCredits } from './labels';
 import useBalanceDisplay from '~/hooks/useBalanceDisplay';
 import useLocalize from '~/hooks/useLocalize';
+import Status from './Status';
 
 const MAX_NOTE = 500;
 
@@ -62,10 +56,7 @@ function OrderRow({ order }: { order: TCreditOrder }) {
           )}
         </div>
         <div className="text-text-secondary text-xs">
-          {formatDate(order.createdAt)} ·{' '}
-          <span className={STATUS_TONES[order.status]}>
-            {localize(STATUS_LABELS[order.status])}
-          </span>
+          {formatDate(order.createdAt)} · <Status status={order.status} />
         </div>
         {order.status === 'rejected' && order.reason && (
           <p className="text-text-secondary mt-1 text-xs wrap-anywhere">{order.reason}</p>
