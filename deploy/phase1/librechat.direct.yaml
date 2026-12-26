@@ -157,6 +157,16 @@ credits:
   stripe:
     enabled: true
 
+# OpenAI, Anthropic and Google read a PDF themselves. The providers under `custom` get the text
+# inside it instead, since a model that takes only text refuses the file. The text is taken when the
+# PDF is attached. A scanned PDF holds no text and is refused with a message that says so.
+fileConfig:
+  endpoints:
+    custom:
+      defaultLLMDeliveryPath:
+        overrides:
+          'application/pdf': 'text'
+
 endpoints:
   # OpenAI, Anthropic and Google are built in: only the models offered are set here. LibreChat
   # already knows their prices, and DeepSeek's.

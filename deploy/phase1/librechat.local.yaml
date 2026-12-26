@@ -110,6 +110,14 @@ credits:
     enabled: true
     maxPending: 2
 
+# A PDF is sent as the text inside it: the models here refuse the file itself. The text is taken
+# when the PDF is attached, so one attached before this setting has to be attached again. A scanned
+# PDF holds no text and is refused with a message that says so.
+fileConfig:
+  defaultLLMDeliveryPath:
+    overrides:
+      'application/pdf': 'text'
+
 endpoints:
   custom:
     # Pull the model once after start-up:
