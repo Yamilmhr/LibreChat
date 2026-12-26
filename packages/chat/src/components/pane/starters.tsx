@@ -1,4 +1,4 @@
-import { Button } from '@librechat/client';
+import { Button, cn } from '@librechat/client';
 import { Constants } from 'librechat-data-provider';
 import type { CSSProperties, ReactElement } from 'react';
 
@@ -7,6 +7,12 @@ export type ChatStartersProps = {
   starters: string[];
   /** Sends the chosen suggestion. */
   onSelect: (text: string) => void;
+};
+
+/** Full rows from `sm` up, so no card is left alone on a line. */
+const columns: Record<number, string> = {
+  1: 'max-w-sm',
+  3: 'sm:grid-cols-3',
 };
 
 /** The suggested first messages on the welcome screen, each one sent as it is when chosen. */
@@ -18,17 +24,24 @@ export default function ChatStarters({
     return null;
   }
 
+  const offered = starters.slice(0, Constants.MAX_CONVO_STARTERS);
   return (
-    <div className="mt-2 mb-8 flex w-full flex-wrap items-stretch justify-center gap-2 px-4">
-      {starters.slice(0, Constants.MAX_CONVO_STARTERS).map((text, index) => (
+    <div
+      className={cn(
+        'mx-auto mt-2 mb-8 grid w-full max-w-3xl gap-2 px-4',
+        columns[offered.length] ?? 'sm:grid-cols-2',
+      )}
+    >
+      {offered.map((text, index) => (
         <Button
           key={index}
           variant="starter"
-          className="max-w-64"
           onClick={() => onSelect(text)}
           style={{ '--starter-delay': `${index * 75}ms` } as CSSProperties}
         >
-          <span className="line-clamp-2 text-balance break-words">{text}</span>
+          <span dir="auto" className="line-clamp-2 w-full break-words">
+            {text}
+          </span>
         </Button>
       ))}
     </div>

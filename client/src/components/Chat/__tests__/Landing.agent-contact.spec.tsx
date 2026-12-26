@@ -30,6 +30,7 @@ jest.mock('librechat-data-provider', () => {
 });
 
 jest.mock('@librechat/client', () => ({
+  Chip: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
   BirthdayIcon: () => <span data-testid="birthday-icon" />,
   TooltipAnchor: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
   SplitText: ({ text }: { text: string }) => <span>{text}</span>,
@@ -314,6 +315,29 @@ describe('Landing heading', () => {
 
     expect(screen.getByText('Intelligenter Assistent')).toBeInTheDocument();
     expect(screen.getByText('Ideal zum Nachdenken')).toBeInTheDocument();
+  });
+
+  it('names the tools of the model spec it introduces, and of no other', () => {
+    mockConversation = { endpoint: 'openAI', model: 'gpt-4o', spec: 'research' };
+    mockAgentsMap = undefined;
+    const spec = {
+      name: 'research',
+      label: 'Research',
+      artifacts: true,
+      mcpServers: ['scholar'],
+      preset: { endpoint: 'openAI', model: 'gpt-4o' },
+    };
+    mockModelSpec = { ...spec, showOnLanding: true };
+    const { unmount } = renderLanding();
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'com_ui_artifacts',
+      'scholar',
+    ]);
+    unmount();
+
+    mockModelSpec = spec;
+    renderLanding();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 });
 

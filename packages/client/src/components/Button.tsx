@@ -188,9 +188,9 @@ const buttonVariantRecipe = cva(
          */
         'carousel-nav':
           'rounded-xl bg-surface-fixed p-2 text-text-fixed opacity-100 shadow-lg transition-[transform,scale,opacity,background-color,box-shadow] ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-surface-fixed-hover hover:shadow-xl motion-reduce:transition-none motion-safe:no-touch:hover:scale-[1.03] motion-safe:active:scale-[0.97] no-touch:opacity-90 no-touch:hover:opacity-100 no-touch:group-hover/carousel:opacity-100 no-touch:group-focus-within/carousel:opacity-100 focus-visible:opacity-100',
-        /** A suggested first message on the welcome screen: a filled chip that wraps its text. */
+        /** A suggested first message on the welcome screen: a hairline card that wraps its text. */
         starter:
-          'animate-starter-in cursor-pointer whitespace-normal motion-reduce:animate-none rounded-2xl bg-surface-secondary text-center font-normal text-text-secondary duration-200 hover:bg-surface-hover hover:text-text-primary focus-visible:ring-text-primary focus-visible:ring-offset-0',
+          'animate-starter-in cursor-pointer whitespace-normal motion-reduce:animate-none justify-start rounded-2xl border border-border-light bg-surface-primary text-start font-normal text-text-secondary duration-200 hover:border-border-medium hover:bg-surface-hover hover:text-text-primary focus-visible:ring-text-primary focus-visible:ring-offset-0',
         /** A compact text action in a toolbar, quiet until hovered. */
         toolbar:
           'rounded-sm bg-transparent px-2 py-1 text-xs font-normal text-text-secondary hover:bg-surface-hover',

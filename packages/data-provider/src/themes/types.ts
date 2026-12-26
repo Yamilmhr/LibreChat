@@ -831,9 +831,10 @@ export interface IThemeAppearance {
    * What the welcome screen paints behind its greeting and composer. `none` (the default)
    * keeps the plain surface. `dots` names a dot field; the app paints it only when a
    * component is registered for it (`registerWelcomeBackdrop`), and keeps the plain surface
-   * otherwise, so a theme can ask for it before the build provides it.
+   * otherwise, so a theme can ask for it before the build provides it. `glow` is a still, faint
+   * pool of the submit color.
    */
-  welcomeBackdrop: 'none' | 'dots';
+  welcomeBackdrop: 'none' | 'dots' | 'glow';
 }
 
 export interface ThemeModeDefinition {

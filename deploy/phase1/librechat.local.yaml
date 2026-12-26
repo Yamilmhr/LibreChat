@@ -19,6 +19,9 @@ interface:
     name: campus
     modes:
       light:
+        # A faint pool of the accent behind the welcome screen; `none` turns it off.
+        appearance:
+          welcomeBackdrop: glow
         colors:
           rgb-surface-canvas: '255 255 255'
           rgb-page-canvas: '255 255 255'
@@ -26,6 +29,8 @@ interface:
           rgb-surface-submit: '18 110 107'
           rgb-surface-submit-hover: '10 79 83'
       dark:
+        appearance:
+          welcomeBackdrop: glow
         colors:
           rgb-surface-sidebar: '15 15 15'
           rgb-surface-submit: '18 110 107'
@@ -140,6 +145,8 @@ modelSpecs:
       description: 'چت روزمره، خلاصه‌سازی و ترجمه (مدل آزمایشی)'
       iconURL: '/assets/specs/fast.svg'
       showIconInMenu: true
+      # The welcome screen introduces the mode by name, description and tools.
+      showOnLanding: true
       showIconInHeader: true
       softDefault: true
       conversation_starters:
@@ -155,6 +162,7 @@ modelSpecs:
       description: 'نوشتن و توضیح کد (مدل آزمایشی)'
       iconURL: '/assets/specs/coder.svg'
       showIconInMenu: true
+      showOnLanding: true
       showIconInHeader: true
       conversation_starters:
         - 'یک تابع پایتون بنویس که فایل CSV را بخواند و میانگین هر ستون را بدهد.'
@@ -173,6 +181,7 @@ modelSpecs:
       description: 'پرسش از فایل‌های آپلودشده و تحلیل منابع (مدل آزمایشی)'
       iconURL: '/assets/specs/research.svg'
       showIconInMenu: true
+      showOnLanding: true
       showIconInHeader: true
       conversation_starters:
         - 'این مقاله را آپلود می‌کنم؛ روش و یافته‌های اصلی‌اش را بگو.'
@@ -193,6 +202,7 @@ modelSpecs:
       description: 'نوشتن و ویرایش مقاله علمی فارسی و انگلیسی (مدل آزمایشی)'
       iconURL: '/assets/specs/writer.svg'
       showIconInMenu: true
+      showOnLanding: true
       showIconInHeader: true
       # Long text (a draft, a section) opens as a document in the panel beside the chat,
       # where it can be read, copied and edited while the conversation goes on.

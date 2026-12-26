@@ -2,7 +2,7 @@ import { useMemo, useCallback, useState, useEffect, useRef } from 'react';
 import { HatGlasses } from 'lucide-react';
 import { easings } from '@react-spring/web';
 import { EModelEndpoint, resolveLocalizedString } from 'librechat-data-provider';
-import { BirthdayIcon, TooltipAnchor, SplitText, useRemScale } from '@librechat/client';
+import { BirthdayIcon, Chip, TooltipAnchor, SplitText, useRemScale } from '@librechat/client';
 import AgentContact, { resolveAgentContact } from '~/components/Agents/AgentContact';
 import Description, { isHtmlDescription } from '~/components/ui/Description';
 import { useGetEndpointsQuery, useGetStartupConfig } from '~/data-provider';
@@ -12,6 +12,7 @@ import { useChatContext, useAgentsMapContext } from '~/Providers';
 import { useChatSettings } from '~/Providers/ChatSettingsContext';
 import ConvoIcon from '~/components/Endpoints/ConvoIcon';
 import { announceGreetingSettled } from './welcome';
+import useSpecTools from '~/hooks/useSpecTools';
 
 const containerClassName =
   'relative flex h-full items-center justify-center rounded-full bg-presentation text-text-primary';
@@ -82,6 +83,9 @@ export default function Landing({ centerFormOnLanding }: { centerFormOnLanding: 
     modelSpec?.showOnLanding && modelSpec.description != null
       ? resolveLocalizedString(modelSpec.description, lang, '')
       : '';
+  /** Named where the spec itself is what the heading introduces. */
+  const specTools = useSpecTools(modelSpec?.showOnLanding ? modelSpec : undefined);
+  const tools = isTemporary || entity != null ? [] : specTools;
   const isGreetingHeading = startupConfig?.interface?.landingHeading === 'greeting';
   /** `customWelcome` and `landingHeading` reach the client only with the authenticated startup
    * config, so the welcome waits for it instead of painting the defaults that answer replaces.
@@ -136,7 +140,7 @@ export default function Landing({ centerFormOnLanding }: { centerFormOnLanding: 
     if (contentRef.current) {
       setContentHeight(contentRef.current.offsetHeight);
     }
-  }, [lineCount, description, selectedAgent, remScale]);
+  }, [lineCount, description, selectedAgent, remScale, tools.length]);
 
   const getDynamicMargin = useMemo(() => {
     let margin = 'mb-0';
@@ -252,6 +256,18 @@ export default function Landing({ centerFormOnLanding }: { centerFormOnLanding: 
               : `animate-fadeIn mt-4 max-w-md text-center text-sm font-normal ${isTemporary ? 'text-text-secondary' : 'text-text-primary'}`
           }
         />
+        {tools.length > 0 && (
+          <ul
+            aria-label={localize('com_ui_tools')}
+            className="animate-fadeIn mt-3 flex max-w-md flex-wrap justify-center gap-1.5"
+          >
+            {tools.map((tool) => (
+              <li key={tool}>
+                <Chip tone="surface">{tool}</Chip>
+              </li>
+            ))}
+          </ul>
+        )}
         {!isTemporary && resolveAgentContact(selectedAgent) != null && (
           <AgentContact
             agent={selectedAgent}

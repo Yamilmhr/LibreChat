@@ -2,20 +2,13 @@ import { useMemo } from 'react';
 import { Chip } from '@librechat/client';
 import { QueryKeys } from 'librechat-data-provider';
 import { useQueryClient } from '@tanstack/react-query';
-import type { TMessage, TModelSpec } from 'librechat-data-provider';
+import type { TMessage } from 'librechat-data-provider';
 import type { ReactNode } from 'react';
-import type { TranslationKeys } from '~/hooks/useLocalize';
 import type { Item } from './types';
 import { useClockFormat, useLocalize } from '~/hooks';
+import useSpecTools from '~/hooks/useSpecTools';
 
 const SNIPPET = 240;
-
-const TOOLS: Array<[keyof TModelSpec, TranslationKeys]> = [
-  ['webSearch', 'com_ui_web_search'],
-  ['executeCode', 'com_ui_run_code'],
-  ['fileSearch', 'com_ui_export_file_search'],
-  ['artifacts', 'com_ui_artifacts'],
-];
 
 /** The start of the last message, where the chat was opened in this visit and is still held. */
 function useSnippet(conversationId?: string | null): string {
@@ -61,12 +54,7 @@ export default function Preview({ item }: { item?: Item }) {
   const snippet = useSnippet(conversation?.conversationId);
   const updated = conversation?.updatedAt ? new Date(conversation.updatedAt) : null;
   const starter = spec?.conversation_starters?.[0];
-  const tools = spec
-    ? [
-        ...TOOLS.filter(([key]) => Boolean(spec[key])).map(([, label]) => localize(label)),
-        ...(spec.mcpServers ?? []),
-      ]
-    : [];
+  const tools = useSpecTools(spec);
 
   return (
     <aside
