@@ -282,7 +282,13 @@ export async function lookupDoi(fetch, doi, opts) {
     fetch,
     `https://api.crossref.org/works/${doiPath(doi)}${suffix}`,
     opts.agent,
-  );
+  ).catch((error) => {
+    // Crossref being busy says nothing about a DOI another agency holds.
+    if (error instanceof LookupError) {
+      return null;
+    }
+    throw error;
+  });
   if (data?.message) {
     return toWork(data.message, doi);
   }
@@ -342,6 +348,17 @@ export function toBibtex(work) {
   return `@${type}{${key},\n${body}\n}`;
 }
 
+/** DataCite marks up its citations as HTML; answers are Markdown. */
+const toMarkdown = (citation) =>
+  citation
+    .replace(/<\/?(?:i|em)>/g, '*')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&amp;/g, '&');
+
 /** A formatted citation for a DOI from doi.org; null when the DOI is unknown. */
 export async function citeDoi(fetch, doi, style, opts) {
   const accept = STYLES[style];
@@ -359,10 +376,10 @@ export async function citeDoi(fetch, doi, style, opts) {
     throw new LookupError(`doi.org answered ${response.status}`);
   }
   const text = (await response.text()).trim();
-  if (text.startsWith('<')) {
+  if (/^<(?:!doctype|!--|html|\?xml)/i.test(text)) {
     throw new LookupError('doi.org returned a web page instead of a citation');
   }
-  return text;
+  return style === 'bibtex' || style === 'ris' ? text : toMarkdown(text);
 }
 
 /** A citation from doi.org, or for BibTeX one built from the official record when that fails. */

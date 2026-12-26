@@ -403,3 +403,17 @@ test('the cache serves within the TTL, keeps no failure, and drops the least rec
   await get('e');
   assert.equal(loads, 1);
 });
+
+test('citations marked up as HTML come back as Markdown', async () => {
+  const fetch = async () => new Response('<i>Cells &amp; panels</i> (Version 7). arXiv.');
+  assert.equal(await citeDoi(fetch, '10.1/x', 'apa', opts), '*Cells & panels* (Version 7). arXiv.');
+  assert.match(await citeDoi(fetch, '10.1/x', 'ris', opts), /&amp;/);
+});
+
+test('lookupDoi asks doi.org when Crossref is out of order', async () => {
+  const fetch = async (url) =>
+    url.startsWith('https://doi.org/')
+      ? Response.json({ title: 'From DataCite', issued: { 'date-parts': [[2020]] } })
+      : new Response('', { status: 503 });
+  assert.equal((await lookupDoi(fetch, '10.5281/zenodo.1', opts)).title, 'From DataCite');
+});
