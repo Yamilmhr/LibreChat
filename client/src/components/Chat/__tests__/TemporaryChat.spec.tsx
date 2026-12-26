@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import type { TConversation } from 'librechat-data-provider';
-import { TemporaryChat, TemporaryChatIndicator } from '../TemporaryChat';
+import { TemporaryChat, TemporaryChatIndicator, TemporaryChatNote } from '../TemporaryChat';
 import ChatSettingsProvider from '~/routes/ChatSettings';
 import store from '~/store';
 
@@ -143,4 +143,9 @@ describe('TemporaryChatIndicator', () => {
 
     expect(screen.queryByText('Temporary Chat')).not.toBeInTheDocument();
   });
+});
+
+it('says beside the composer what a temporary chat means', () => {
+  render(<TemporaryChatNote />);
+  expect(screen.getByText('com_ui_temporary_description')).toBeInTheDocument();
 });

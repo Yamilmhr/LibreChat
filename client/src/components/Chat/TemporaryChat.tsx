@@ -48,6 +48,16 @@ export function TemporaryChat() {
  * needs a persistent, read-only cue in the header. `role="status"` carries the
  * mode change to assistive technology, which matters most below `md` where the
  * label is visually hidden and only the icon remains. */
+export function TemporaryChatNote() {
+  const localize = useLocalize();
+  return (
+    <p className="text-text-secondary flex min-w-0 items-center gap-1.5 text-xs">
+      <HatGlasses className="size-3.5 shrink-0" aria-hidden="true" />
+      {localize('com_ui_temporary_description')}
+    </p>
+  );
+}
+
 export function TemporaryChatIndicator() {
   const localize = useLocalize();
   const { isActive } = useTemporaryChat();

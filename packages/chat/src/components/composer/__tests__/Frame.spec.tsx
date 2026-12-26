@@ -100,7 +100,7 @@ describe('ComposerFrame', () => {
       </ComposerFrame>,
     );
     expect(surface).toHaveClass('shadow-lg');
-    expect(surface).toHaveClass('border-series-6/50');
+    expect(surface).toHaveClass('border-series-6/50', 'border-dashed');
   });
 
   it('focuses the draft on a surface or button click, not on popup triggers or marked elements', () => {

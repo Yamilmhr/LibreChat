@@ -72,6 +72,7 @@ import { activePlayground } from '../Playground/state';
 import ProjectLandingChip from '../ProjectLandingChip';
 import useHasAccess from '~/hooks/Roles/useHasAccess';
 import useDictation from '~/hooks/Input/useDictation';
+import { TemporaryChatNote } from '../TemporaryChat';
 import { lazyWithRecovery } from '~/lib/assets/lazy';
 import PlaygroundChip from '../Playground/Bar';
 import TextareaHeader from './TextareaHeader';
@@ -212,6 +213,9 @@ const ChatForm = memo(function ChatForm({
 
   const chatDirection = useAtomValue(chatDirectionAtom);
   const { isTemporary } = useChatSettings();
+
+  /** The welcome screen says it in its heading already. */
+  const showsTemporary = isTemporary && !isLandingPage;
 
   const [showStopButton, setShowStopButton] = useAtom(showStopButtonByIndex(index));
   const plusPopoverAtom = useMemo(() => store.showPlusPopoverFamily(index), [index]);
@@ -739,8 +743,9 @@ const ChatForm = memo(function ChatForm({
         />
       }
       contextRail={
-        project || composerWorkspace ? (
+        project || composerWorkspace || showsTemporary ? (
           <>
+            {showsTemporary ? <TemporaryChatNote /> : null}
             {project ? <ProjectLandingChip project={project} /> : null}
             {composerWorkspace ? (
               <div className="min-w-0">
